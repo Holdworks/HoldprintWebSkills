@@ -6,7 +6,7 @@ import * as cheerio from 'cheerio';
 import { createHighlighter } from 'shiki';
 import TurndownService from 'turndown';
 import { gfm } from 'turndown-plugin-gfm';
-import { site, areas, placeholders, placeholderHelp, legacyAnchors, pluginSourceLinks, pluginRulesForAi } from './site.mjs';
+import { site, areas as allAreas, placeholders, placeholderHelp, legacyAnchors, pluginSourceLinks, pluginRulesForAi } from './site.mjs';
 import { homeBody } from './partials/home.mjs';
 import { pluginMap } from './partials/plugin-map.mjs';
 import { icon } from './partials/icons.mjs';
@@ -19,6 +19,18 @@ const contentDir = path.join(here, 'content');
 const outDir = path.resolve(here, '..', 'docs');
 const checkOnly = process.argv.includes('--check');
 
+const isAreaPublished = (area) => !area.draft || process.env[`PUBLISH_${area.id.toUpperCase()}`] === '1';
+const areas = allAreas.filter(isAreaPublished);
+const draftAreas = allAreas.filter((area) => !isAreaPublished(area));
+const draftPrefixes = draftAreas.map((area) => `/${area.id}/`);
+const isPublished = (href) => !draftPrefixes.some((prefix) => href.startsWith(prefix));
+const pluginsOn = isPublished('/plugins/');
+const siteDescription = pluginsOn ? site.description : 'Documentação pública do Holdprint para IAs e desenvolvedores: MCP, skills e API (/v1 e API Key).';
+
+function stripDrafts(source) {
+  return source.replace(/<!--draft:([\w-]+)-->([\s\S]*?)<!--\/draft:\1-->/g, (_m, id, inner) => (draftAreas.some((area) => area.id === id) ? '' : inner));
+}
+
 const highlighter = await createHighlighter({
   themes: ['github-dark-default'],
   langs: ['bash', 'json', 'javascript', 'typescript', 'html', 'http'],
@@ -27,7 +39,8 @@ const highlighter = await createHighlighter({
 const langAlias = { sh: 'bash', shell: 'bash', terminal: 'bash', js: 'javascript', ts: 'typescript', exemplo: 'javascript', header: 'http' };
 const langLabel = { bash: 'Terminal', json: 'JSON', javascript: 'JavaScript', typescript: 'TypeScript', html: 'HTML', http: 'Header', text: 'Saída' };
 
-const report = { placeholders: new Map(), internal: [], brokenLinks: [] };
+const report = { placeholders: new Map(), internal: [], brokenLinks: [], leftovers: [], draftLeaks: [] };
+const written = new Map();
 const internalPatterns = [/localhost/i, /127\.0\.0\.1/, /\.localtest\.me/i, /ngrok/i, /holdprint-teste|\.teste\./i, /\bconta 4\d\d\b/i, /fatia\s*\d+/i];
 
 function slugify(text) {
@@ -461,7 +474,7 @@ function pagerHtml(index, pages) {
 function layout({ page, title, lede, body, toc, index, pages }) {
   const isHome = page.route === '/';
   const isReference = page.layout === 'reference';
-  const docTitle = isHome ? `${site.name}: MCP, API REST e plugins` : `${plainText(title)} · ${page.area.title} · ${site.name}`;
+  const docTitle = isHome ? `${site.name}: MCP, API REST${pluginsOn ? ' e plugins' : ''}` : `${plainText(title)} · ${page.area.title} · ${site.name}`;
   const crumbs = isHome ? '' : `<nav class="crumbs" aria-label="Você está aqui"><a href="${page.area.pages[0].route}">${escapeHtml(page.area.title)}</a>${page.route !== page.area.pages[0].route ? `${icon('chevron')}<span>${escapeHtml(page.nav)}</span>` : ''}</nav>`;
   const actions = `<div class="page-actions"><button class="btn btn-ghost" type="button" data-copy-page="${twinPath(page.route)}">${icon('copy')}<span>Copiar para a IA</span></button><a class="btn btn-ghost" href="${twinPath(page.route)}">${icon('file')}<span>Markdown</span></a></div>`;
   const head = `<header class="page-head">${isHome ? '' : `<div class="page-meta">${crumbs}${actions}</div>`}<h1>${title}</h1>${lede ? `<p class="lede">${lede}</p>` : ''}</header>`;
@@ -475,7 +488,7 @@ function layout({ page, title, lede, body, toc, index, pages }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(docTitle)}</title>
-<meta name="description" content="${escapeHtml(page.description || site.description)}">
+<meta name="description" content="${escapeHtml(page.description || siteDescription)}">
 <link rel="canonical" href="${site.url}${page.route}">
 <link rel="alternate" type="text/markdown" href="${twinPath(page.route)}">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -507,7 +520,7 @@ function layout({ page, title, lede, body, toc, index, pages }) {
 </div>
 <dialog class="search" aria-label="Buscar na documentação">
   <form method="dialog" class="search-box" role="search">
-    ${icon('search')}<input type="search" placeholder="Buscar: plugin, manifesto, contas a pagar, erro 94…" aria-label="Termo de busca" autocomplete="off" spellcheck="false" data-search-input>
+    ${icon('search')}<input type="search" placeholder="${pluginsOn ? 'Buscar: plugin, manifesto, contas a pagar, erro 94…' : 'Buscar: orçamento, contas a pagar, tools do MCP…'}" aria-label="Termo de busca" autocomplete="off" spellcheck="false" data-search-input>
     <button class="search-esc" type="submit" aria-label="Fechar busca">Esc</button>
   </form>
   <ul class="search-results" role="listbox" aria-label="Resultados" data-search-results></ul>
@@ -536,6 +549,7 @@ function scanInternal(route, text) {
 
 function writeFile(rel, data) {
   const dest = path.join(outDir, rel);
+  if (/\.(html|md|txt|json|xml)$/.test(rel)) written.set(rel, String(data));
   if (checkOnly) return;
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.writeFileSync(dest, data);
@@ -553,6 +567,13 @@ function copyAssets() {
   for (const [from, to] of fonts) writeFile(path.join('assets', 'fonts', to), fs.readFileSync(path.join(here, 'node_modules', from)));
 }
 
+if (!checkOnly) {
+  for (const area of draftAreas) {
+    fs.rmSync(path.join(outDir, area.id), { recursive: true, force: true });
+    fs.rmSync(path.join(outDir, `${area.id}.md`), { force: true });
+  }
+}
+
 const pages = allPages();
 const searchIndex = [];
 const twins = [];
@@ -564,12 +585,12 @@ for (const [index, page] of pages.entries()) {
   let twin;
 
   if (page.source === 'home') {
-    const home = homeBody({ storeCode, areas });
+    const home = homeBody({ storeCode, areas, isPublished });
     title = page.title;
     lede = home.lede;
     bodyHtml = home.html;
   } else if (page.source.endsWith('.md')) {
-    let source = fs.readFileSync(path.join(contentDir, page.source), 'utf8');
+    let source = stripDrafts(fs.readFileSync(path.join(contentDir, page.source), 'utf8'));
     const rendered = renderMarkdown(source, page.route);
     title = page.title || rendered.title;
     let html = rendered.html;
@@ -582,7 +603,7 @@ for (const [index, page] of pages.entries()) {
     bodyHtml = html;
     twin = markdownTwinFromSource(source.replace(/^# .*$/m, `# ${plainText(title)}`));
   } else {
-    const source = page.source.startsWith('gen:') ? generators[page.source.slice(4)]() : fs.readFileSync(path.join(contentDir, page.source), 'utf8').replace(/^<!--[^>]*-->\n/, '');
+    const source = stripDrafts(page.source.startsWith('gen:') ? generators[page.source.slice(4)]() : fs.readFileSync(path.join(contentDir, page.source), 'utf8').replace(/^<!--[^>]*-->\n/, ''));
     const legacy = normalizeLegacy(source, page.route, page.layout);
     title = page.title || legacy.title;
     lede = legacy.lede;
@@ -618,10 +639,9 @@ for (const [index, page] of pages.entries()) {
 const llms = [
   '# Holdprint Docs',
   '',
-  '> Documentação pública do Holdprint (ERP para gráficas) para IAs e desenvolvedores: conectar uma IA pelo MCP hospedado, instalar as skills oficiais, chamar a API REST com API Key e criar plugins que rodam dentro do Holdprint. Cada página tem uma versão em Markdown no mesmo endereço terminado em .md.',
+  `> Documentação pública do Holdprint (ERP para gráficas) para IAs e desenvolvedores: conectar uma IA pelo MCP hospedado, instalar as skills oficiais${pluginsOn ? ', chamar a API REST com API Key e criar plugins que rodam dentro do Holdprint' : ' e chamar a API REST'}. Cada página tem uma versão em Markdown no mesmo endereço terminado em .md.`,
   '',
-  pluginRulesForAi,
-  '',
+  ...(pluginsOn ? [pluginRulesForAi, ''] : []),
   ...areas.flatMap((area) => [
     `## ${area.title}`,
     '',
@@ -641,7 +661,7 @@ writeFile('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site.url}/sitemap.x
 copyAssets();
 
 const redirects = { '/plugins/api-v1/': '/api/v1/' };
-for (const [from, to] of Object.entries(redirects)) {
+for (const [from, to] of Object.entries(redirects).filter(([from]) => isPublished(from))) {
   writeFile(path.join(from, 'index.html'), `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Página movida</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${site.url}${to}"></head><body><p>Esta página mudou para <a href="${to}">${to}</a>.</p></body></html>\n`);
   writeFile(twinPath(from).slice(1), `Esta página mudou para ${site.url}${twinPath(to)}\n`);
 }
@@ -657,9 +677,28 @@ writeFile('404.html', layout({
   pages: [],
 }).replace('<link rel="canonical" href="https://docs.holdworks.ai/404/">', ''));
 
+function listOutput(dir, base = '') {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const rel = path.join(base, entry.name);
+    if (entry.isDirectory()) return entry.name === 'assets' ? [] : listOutput(path.join(dir, entry.name), rel);
+    return /\.(html|md|txt|json|xml)$/.test(entry.name) ? [rel] : [];
+  });
+}
+
+const outputs = checkOnly ? written : new Map(listOutput(outDir).map((rel) => [rel, fs.readFileSync(path.join(outDir, rel), 'utf8')]));
+const leakPatterns = draftPrefixes.flatMap((prefix) => [`href="${prefix}`, `${site.url}${prefix}`, `${site.url}${prefix.replace(/\/$/, '.md')}`]);
+for (const [rel, text] of outputs) {
+  for (const m of text.matchAll(/\{[A-Z][A-Z0-9_]{2,}\}/g)) report.leftovers.push(`${rel}: ${m[0]}`);
+  if (draftAreas.some((area) => rel === `${area.id}.md` || rel.startsWith(`${area.id}${path.sep}`))) report.draftLeaks.push(`${rel}: arquivo de seção em rascunho`);
+  for (const pattern of leakPatterns) if (text.includes(pattern)) report.draftLeaks.push(`${rel}: ${pattern}`);
+}
+
 const lines = [`Páginas: ${pages.length}`];
+if (draftAreas.length) lines.push(`Seções em rascunho (fora do build): ${draftAreas.map((a) => `${a.title} (PUBLISH_${a.id.toUpperCase()}=1 publica)`).join(', ')}`);
 if (report.placeholders.size) lines.push(`Marcadores pendentes: ${[...report.placeholders.entries()].map(([k, v]) => `${k} (${v.size} pág.)`).join(', ')}`);
 lines.push(report.internal.length ? `ATENÇÃO, possível conteúdo interno:\n  ${report.internal.join('\n  ')}` : 'Conteúdo interno: nenhum');
 lines.push(report.brokenLinks.length ? `LINKS QUEBRADOS:\n  ${report.brokenLinks.join('\n  ')}` : 'Links internos: ok');
+lines.push(report.leftovers.length ? `MARCADORES SEM RESOLVER no publicado:\n  ${[...new Set(report.leftovers)].join('\n  ')}` : 'Marcadores no publicado: nenhum');
+if (draftAreas.length) lines.push(report.draftLeaks.length ? `RASCUNHO VAZANDO no publicado:\n  ${[...new Set(report.draftLeaks)].join('\n  ')}` : 'Rascunho no publicado: nenhum');
 console.log(lines.join('\n'));
-if (report.brokenLinks.length || report.internal.length) process.exitCode = 1;
+if (report.brokenLinks.length || report.internal.length || report.leftovers.length || report.draftLeaks.length) process.exitCode = 1;

@@ -62,7 +62,7 @@ export function apiOverview() {
 <table class="dtable"><thead><tr><th></th><th>API /v1 (recomendada)</th><th>API Key (legada)</th></tr></thead><tbody>
 <tr><td><strong>Como entra</strong></td><td>Login de um usuário pelo navegador (CLI, MCP, plugin ou app externo). A chamada vê só o que esse usuário vê no Holdprint.</td><td>Chave fixa gerada em Ajustes &gt; API/MCP, no cabeçalho <code class="inline">x-api-key</code>.</td></tr>
 <tr><td><strong>O que cobre</strong></td><td>Consulta com filtros de ${snapshot.query.resources.length} recursos, leitura por id de ${snapshot.query.resources.length + snapshot.query.byIdOnly.length} cadastros, tarefas, etapa do funil, eventos e as ${snapshot.actions.total.toLocaleString('pt-BR')} ações do sistema pela CLI e pelo MCP.</td><td>Clientes, fornecedores, orçamentos, jobs, contas a pagar e a receber e cadastros financeiros.</td></tr>
-<tr><td><strong>Endereço</strong></td><td><code class="inline">{BASE_URL}/v1</code></td><td><code class="inline">https://api.holdworks.ai</code></td></tr>
+<tr><td><strong>Endereço</strong></td><td><code class="inline">{BASE_URL}/api/v1</code></td><td><code class="inline">https://api.holdworks.ai</code></td></tr>
 <tr><td><strong>Para quem</strong></td><td>A IA da gráfica, plugins e automações que agem em nome de um usuário.</td><td>Integração servidor a servidor com outro ERP, BI ou loja.</td></tr>
 </tbody></table>
 <h3>Comece pela CLI</h3>

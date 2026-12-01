@@ -57,16 +57,18 @@ holdprint_action { actionName: "win-budget", args: { budgetId: "..." } }
 `dryRun: true` só se quiser simular. Se a ação vier com `destructive: true`, siga a jornada abaixo.
 
 ## Executar uma ação destrutiva (apagar, liquidar, estornar…)
-1. Prévia (não executa; devolve o efeito e o `previewId`):
+1. Simular (não executa; mostra o efeito):
 ```
-holdprint_action_preview { actionName: "delete-customer", args: { id: "..." } }
+holdprint_action { actionName: "delete-customer", args: { id: "..." }, dryRun: true }
 ```
 2. Mostrar o efeito ao usuário e esperar a confirmação dele.
-3. Executar só com o `previewId` (uso único, 10 minutos, mesma conta e usuário):
+3. Executar com os mesmos `actionName` e `args`, confirmado:
 ```
-holdprint_action_execute { previewId: "..." }
+holdprint_action { actionName: "delete-customer", args: { id: "..." }, confirmed: true }
 ```
-`holdprint_action` recusa ação destrutiva e `confirmed: true` não existe mais.
+Sem `confirmed: true`, `holdprint_action` não executa ação destrutiva. Se o servidor tiver o fluxo de prévia habilitado
+(`HOLDPRINT_PREVIEW_FLOW`), o caminho passa a ser `holdprint_action_preview` (devolve um `previewId` de uso único, 10 minutos)
+e depois `holdprint_action_execute { previewId }`.
 
 ## Importar uma planilha em lote
 1. Simular (padrão `dry_run: true`), mostrar o resumo ao usuário e guardar o `previewId`:

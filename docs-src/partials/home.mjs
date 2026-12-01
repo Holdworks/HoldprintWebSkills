@@ -41,15 +41,16 @@ const paths = [
 
 const addresses = [
   ['MCP hospedado', 'https://mcp.holdprint.net/mcp', '/conectar-ia/'],
-  ['API /v1', '{BASE_URL}/v1', '/api/v1/'],
+  ['API /v1', '{BASE_URL}/api/v1', '/api/v1/'],
   ['API Key (legada)', 'https://api.holdworks.ai', '/api/chave/'],
   ['Skills oficiais', 'npx @holdprint/skills install', '/conectar-ia/skills/'],
   ['CLI de plugins', 'npm install -g @holdprint/cli', '/plugins/cli/'],
   ['Índice para IAs', 'https://docs.holdworks.ai/llms.txt', '/llms.txt'],
 ];
 
-export function homeBody({ storeCode }) {
-  const rows = paths.map((p) => `
+export function homeBody({ storeCode, isPublished = () => true }) {
+  const pluginsOn = isPublished('/plugins/');
+  const rows = paths.filter((p) => isPublished(p.href)).map((p) => `
 <section class="path" aria-labelledby="path-${p.href.replace(/\W/g, '')}">
   <div class="path-text">
     <div class="path-head">${icon(p.icon)}<h2 id="path-${p.href.replace(/\W/g, '')}"><a href="${p.href}">${p.title}${icon('arrow')}</a></h2></div>
@@ -66,13 +67,15 @@ ${storeCode('prompt', 'Leia https://docs.holdworks.ai/llms.txt e me ajude a cone
 <p>Esta documentação é escrita para uma IA executar. Cada página tem uma versão em Markdown no mesmo endereço terminado em <code>.md</code>, o arquivo <a href="/llms.txt"><code>llms.txt</code></a> lista todas elas e o <a href="/llms-full.txt"><code>llms-full.txt</code></a> junta tudo num arquivo só. Em qualquer página, o botão <strong>Copiar para a IA</strong> copia o conteúdo em Markdown, pronto para colar.</p>
 <h2 id="enderecos">Endereços e comandos</h2>
 <div class="table-wrap"><table class="addresses"><thead><tr><th>O quê</th><th>Endereço ou comando</th></tr></thead><tbody>
-${addresses.map(([label, value, href]) => `<tr><td><a href="${href}">${label}</a></td><td><code>${value}</code></td></tr>`).join('')}
+${addresses.filter(([, , href]) => isPublished(href)).map(([label, value, href]) => `<tr><td><a href="${href}">${label}</a></td><td><code>${value}</code></td></tr>`).join('')}
 </tbody></table></div>
 <h2 id="precisa-de-ajuda">Precisa de ajuda</h2>
 <p>Comece pelas <a href="/comecar/perguntas-frequentes/">perguntas frequentes</a>. Para liberar o banco somente leitura ou tirar dúvidas da sua conta, fale com o suporte do Holdprint pelo próprio sistema.</p>`;
 
   return {
-    lede: 'Conecte a sua IA ao ERP, use a API ou crie plugins que rodam dentro do Holdprint. Cada página foi escrita para a sua IA executar e para você aprovar.',
+    lede: pluginsOn
+      ? 'Conecte a sua IA ao ERP, use a API ou crie plugins que rodam dentro do Holdprint. Cada página foi escrita para a sua IA executar e para você aprovar.'
+      : 'Conecte a sua IA ao ERP ou use a API do Holdprint. Cada página foi escrita para a sua IA executar e para você aprovar.',
     html,
   };
 }

@@ -41,16 +41,19 @@ Parâmetros exatos de cada tool. (Os nomes de campo das *entidades* você obtém
 - `actionName` (string) — de `holdprint_discover_actions`.
 - `args?` (objeto) — path params + corpo.
 - `dryRun?` (bool, **default false**) — true só simula (prévia sem executar). O nome é `dryRun`, não `dry_run`.
-- Ação **não destrutiva** executa direto. Ação `destructive` devolve erro e manda usar a prévia + execução.
-- Não há mais `confirmed`: enviar `confirmed: true` não executa nada.
+- `confirmed?` (bool, **default false**) — obrigatório `true` para executar ação `destructive`; envie só depois que o usuário viu o efeito (`dryRun: true`) e aprovou.
+- Ação **não destrutiva** executa direto. Ação `destructive` sem `confirmed: true` não executa.
+- Com o fluxo de prévia habilitado no servidor (`HOLDPRINT_PREVIEW_FLOW`), a ação destrutiva vai pela prévia + execução abaixo.
 - Anotação MCP: `destructiveHint: true` (a marcação por ação vem do catálogo).
 
-## holdprint_action_preview
+## holdprint_action_preview (opcional, `HOLDPRINT_PREVIEW_FLOW`)
+- Só existe com o fluxo de prévia habilitado no servidor.
 - `actionName` (string), `args?` (objeto) — os mesmos da execução.
 - Não executa nada (`readOnlyHint: true`). Devolve método, rota, corpo, efeitos colaterais, aviso de cascata e `previewId`.
-- Obrigatória para ações `destructive`; opcional nas demais.
+- Com o fluxo habilitado, é o caminho das ações `destructive`; opcional nas demais.
 
-## holdprint_action_execute
+## holdprint_action_execute (opcional, `HOLDPRINT_PREVIEW_FLOW`)
+- Só existe com o fluxo de prévia habilitado no servidor.
 - `previewId` (string) — só ele. Executa exatamente o `actionName` + `args` da prévia.
 - O `previewId` é de uso único, vale 10 minutos e só serve para a mesma conta, usuário e ação. Ausente, de outra conta,
   já usado, vencido ou de outra ação: erro, e nada é enviado ao ERP.
@@ -80,7 +83,7 @@ Parâmetros exatos de cada tool. (Os nomes de campo das *entidades* você obtém
 
 ## Anotações MCP
 Todas as tools trazem `readOnlyHint`; as de escrita trazem `destructiveHint` explícito. São de leitura todas as `holdprint_*`
-de consulta e `holdprint_action_preview`. Destrutivas: `holdprint_action`, `holdprint_action_execute`,
+de consulta e, com o fluxo de prévia, `holdprint_action_preview`. Destrutivas: `holdprint_action`, `holdprint_action_execute` (fluxo de prévia),
 `holdprint_import_financials`, `holdprint_import_stock`. Escrita não destrutiva: `holdprint_attach_document`,
 `holdprint_import`, `holdprint_import_feedstock`, `holdprint_budget_link`, `holdprint_add_item` e as de estoque.
 

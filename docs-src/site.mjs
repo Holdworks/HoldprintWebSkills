@@ -8,7 +8,7 @@ export const site = {
 export const placeholders = {
   DOCS_URL: site.url,
   APP_URL: null,
-  BASE_URL: null,
+  BASE_URL: 'https://api.holdworks.ai',
   DOMINIO_TECNICO: null,
 };
 
@@ -193,6 +193,7 @@ export const areas = [
   {
     id: 'plugins',
     title: 'Plugins',
+    draft: true,
     pages: [
       {
         route: '/plugins/',

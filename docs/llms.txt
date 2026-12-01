@@ -1,8 +1,6 @@
 # Holdprint Docs
 
-> Documentação pública do Holdprint (ERP para gráficas) para IAs e desenvolvedores: conectar uma IA pelo MCP hospedado, instalar as skills oficiais, chamar a API REST com API Key e criar plugins que rodam dentro do Holdprint. Cada página tem uma versão em Markdown no mesmo endereço terminado em .md.
-
-Regras para a IA que cria plugins: instale e siga a skill `holdprint-plugins` (`npx @holdprint/skills install`); rode `holdprint whoami` antes de tudo; use um `slug` novo e único por plugin; declare o mínimo de escopos, cada um com `purpose` em português; nunca peça senha, token ou valor de segredo no chat; nunca grave dado do ERP em `hold.storage` (é compartilhado por todos os usuários da conta); escrita sempre com `idempotencyKey` derivada do fato e corpo idêntico; o id do registro vem de `hold.context.launch`, nunca da URL; sem domínio externo na tela; depois do primeiro `deploy`, mostre o link `/plugins/consent/<id>` e espere a aprovação; só peça publicação no Marketplace quando o usuário pedir.
+> Documentação pública do Holdprint (ERP para gráficas) para IAs e desenvolvedores: conectar uma IA pelo MCP hospedado, instalar as skills oficiais e chamar a API REST. Cada página tem uma versão em Markdown no mesmo endereço terminado em .md.
 
 ## Começar
 
@@ -35,18 +33,6 @@ Regras para a IA que cria plugins: instale e siga a skill `holdprint-plugins` (`
 - [API · Contas a pagar](https://docs.holdworks.ai/api/contas-a-pagar.md): Consultar, criar, editar e dar baixa em contas a pagar.
 - [API · Contas a receber](https://docs.holdworks.ai/api/contas-a-receber.md): Consultar, criar, editar e dar baixa em contas a receber.
 - [API · Cadastros financeiros](https://docs.holdworks.ai/api/cadastros-financeiros.md): Listas de apoio: contas, categorias, centros de custo e formas de pagamento.
-
-## Plugins
-
-- [Plugins · Visão geral](https://docs.holdworks.ai/plugins.md): O que é um plugin, onde ele aparece no Holdprint, quem pode criar e como a segurança funciona.
-- [Plugins · Comece com a sua IA](https://docs.holdworks.ai/plugins/comece-com-sua-ia.md): Skills, CLI, login, prompts prontos e o que a IA faz e o que você aprova, por assistente.
-- [Plugins · CLI holdprint](https://docs.holdworks.ai/plugins/cli.md): Todos os comandos e opções da CLI holdprint, com saídas típicas.
-- [Plugins · Manifesto](https://docs.holdworks.ai/plugins/manifesto.md): O holdprint.plugin.json campo a campo: páginas, ações, abas, cards, eventos, funções e vitrine.
-- [Plugins · SDK](https://docs.holdworks.ai/plugins/sdk.md): Holdprint.connect e tudo que o plugin usa: contexto, API, sincronização, eventos, armazenamento, interface e funções.
-- [Plugins · API /v1](https://docs.holdworks.ai/api/v1.md): 
-- [Plugins · Escopos](https://docs.holdworks.ai/plugins/escopos.md): Os escopos declaráveis, o que cada um libera e a permissão de tela exigida.
-- [Plugins · Publicação](https://docs.holdworks.ai/plugins/publicacao.md): Consentimento, versões, release, rollback, vitrine, link não listado, Marketplace e pedido de publicação.
-- [Plugins · Erros](https://docs.holdworks.ai/plugins/erros.md): Todos os códigos de erro da plataforma de plugins com HTTP, significado e correção.
 
 ## Opcional
 

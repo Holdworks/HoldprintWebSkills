@@ -1,6 +1,6 @@
 <!-- legacy-id: tools -->
 <h2>Tools do MCP</h2>
-      <p class="section-sub">28 tools — a LLM as compõe para qualquer pergunta. Você não precisa decorá-las; esta referência é para conferência. As de leitura não alteram nada; as de escrita seguem a regra de prévia abaixo.</p>
+      <p class="section-sub">28 tools — a LLM as compõe para qualquer pergunta. Você não precisa decorá-las; esta referência é para conferência. As de leitura não alteram nada; as de escrita seguem a regra de confirmação abaixo.</p>
 
       <h3>Fluxo canônico</h3>
       <p>Não chute nomes de entidade ou campo. Sempre: <code class="inline">discover</code> → <code class="inline">describe</code> → <code class="inline">query</code> / <code class="inline">count</code> / <code class="inline">aggregate</code>. Para valores em R$ que somam sub-documentos, use <code class="inline">report</code>. Para escrever, <code class="inline">discover_actions</code> → <code class="inline">action</code> (dry-run primeiro).</p>
@@ -91,18 +91,19 @@
 
       <div class="ref">
         <div class="ref-head"><code>holdprint_action</code><span class="ref-tag">escrita</span></div>
-        <div class="ref-body"><p>Executa uma ação <strong>não destrutiva</strong>, direto. Ação marcada <code class="inline">destructive</code> é recusada aqui: use a prévia e a execução abaixo.</p>
+        <div class="ref-body"><p>Executa uma ação. A <strong>não destrutiva</strong> executa direto. A marcada <code class="inline">destructive</code> só executa com <code class="inline">confirmed: true</code>, enviado depois que o usuário viu o efeito (<code class="inline">dryRun: true</code>) e aprovou.</p>
           <div class="params">
             <div class="param"><code>actionName</code><span>de discover_actions.</span></div>
             <div class="param"><code>args?</code><span>path params + corpo.</span></div>
             <div class="param"><code>dryRun?</code><span>default <strong>false</strong>. true só simula (o nome é <code class="inline">dryRun</code>, não <code class="inline">dry_run</code>).</span></div>
+            <div class="param"><code>confirmed?</code><span>default <strong>false</strong>. true executa a ação destrutiva; só depois da aprovação do usuário.</span></div>
           </div>
         </div>
       </div>
 
       <div class="ref">
         <div class="ref-head"><code>holdprint_action_preview</code><span class="ref-tag">leitura</span></div>
-        <div class="ref-body"><p>Simula uma ação sem executar: devolve o efeito (rota, corpo, efeitos colaterais, aviso de cascata) e um <code class="inline">previewId</code>. Obrigatória nas ações destrutivas.</p>
+        <div class="ref-body"><p><strong>Opcional:</strong> só existe quando o servidor do MCP roda com o fluxo de prévia habilitado (<code class="inline">HOLDPRINT_PREVIEW_FLOW</code>). Simula uma ação sem executar: devolve o efeito (rota, corpo, efeitos colaterais, aviso de cascata) e um <code class="inline">previewId</code>. Com o fluxo habilitado, é o caminho das ações destrutivas.</p>
           <div class="params">
             <div class="param"><code>actionName</code><span>de discover_actions.</span></div>
             <div class="param"><code>args?</code><span>os mesmos da execução.</span></div>
@@ -112,7 +113,7 @@
 
       <div class="ref">
         <div class="ref-head"><code>holdprint_action_execute</code><span class="ref-tag">escrita</span></div>
-        <div class="ref-body"><p>Executa exatamente o que a prévia mostrou. O <code class="inline">previewId</code> é de uso único, vale 10 minutos e só serve para a mesma conta, usuário e ação.</p>
+        <div class="ref-body"><p><strong>Opcional</strong>, com o fluxo de prévia habilitado. Executa exatamente o que a prévia mostrou. O <code class="inline">previewId</code> é de uso único, vale 10 minutos e só serve para a mesma conta, usuário e ação.</p>
           <div class="params">
             <div class="param"><code>previewId</code><span>devolvido por holdprint_action_preview.</span></div>
           </div>
@@ -154,5 +155,5 @@
 
       <div class="callout info">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
-        <div><p class="ct-title">Ação destrutiva exige prévia</p><p>Apagar, liquidar, estornar e emitir ou cancelar nota passam por duas etapas: a prévia mostra o efeito e devolve um código de uso único (10 minutos); só ele executa. Importações em lote seguem a mesma regra. Ação não destrutiva executa direto.</p></div>
+        <div><p class="ct-title">Ação destrutiva exige confirmação</p><p>Apagar, liquidar, estornar e emitir ou cancelar nota passam por duas etapas: a IA simula e mostra o efeito, e só executa com <code class="inline">confirmed: true</code> depois que você aprova. Se o servidor tiver o fluxo de prévia habilitado, a prévia devolve um código de uso único (10 minutos) e só ele executa. Importações em lote simulam por padrão e só gravam com o código da simulação. Ação não destrutiva executa direto.</p></div>
       </div>

@@ -8,7 +8,7 @@ Duas formas de integrar por HTTP: a API `/v1`, nova, que serve à CLI, ao MCP, a
 | --- | --- | --- |
 | **Como entra** | Login de um usuário pelo navegador (CLI, MCP, plugin ou app externo). A chamada vê só o que esse usuário vê no Holdprint. | Chave fixa gerada em Ajustes > API/MCP, no cabeçalho `x-api-key`. |
 | **O que cobre** | Consulta com filtros de 7 recursos, leitura por id de 27 cadastros, tarefas, etapa do funil, eventos e as 1.474 ações do sistema pela CLI e pelo MCP. | Clientes, fornecedores, orçamentos, jobs, contas a pagar e a receber e cadastros financeiros. |
-| **Endereço** | `{BASE_URL}/v1` | `https://api.holdworks.ai` |
+| **Endereço** | `https://api.holdworks.ai/api/v1` | `https://api.holdworks.ai` |
 | **Para quem** | A IA da gráfica, plugins e automações que agem em nome de um usuário. | Integração servidor a servidor com outro ERP, BI ou loja. |
 
 ## Comece pela CLI

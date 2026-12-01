@@ -41,7 +41,7 @@ Para tarefas comuns, antes de montar do zero: `holdprint_examples` (jornadas pro
 | `holdprint_checkup` | Raio-X gerencial mês a mês (KPIs do dono) |
 | `holdprint_breakeven` | Ponto de equilíbrio consolidado mês a mês |
 | `holdprint_discover_actions` | Descobrir ações não-CRUD (ganhar orçamento, emitir NFe…), parâmetros e se são `destructive` |
-| `holdprint_action_preview` | Prévia de uma ação: mostra o efeito e devolve o `previewId` (não executa) |
+| `holdprint_action_preview` | Só com o fluxo de prévia habilitado no servidor (`HOLDPRINT_PREVIEW_FLOW`): mostra o efeito e devolve o `previewId` (não executa) |
 | `holdprint_lookup_cnpj`, `holdprint_lookup_cep` | Dados públicos de CNPJ/CEP (fonte externa) |
 | `holdprint_examples` | Exemplos prontos de jornadas comuns |
 
@@ -49,8 +49,8 @@ Para tarefas comuns, antes de montar do zero: `holdprint_examples` (jornadas pro
 
 | Tool | Quando usar |
 |---|---|
-| `holdprint_action` | Executar uma ação **não destrutiva**, direto. Ação `destructive` é recusada aqui |
-| `holdprint_action_execute` | Executar uma ação destrutiva a partir do `previewId` (só ele) |
+| `holdprint_action` | Executar uma ação. Não destrutiva: direto. `destructive`: só com `confirmed: true`, depois da aprovação do usuário |
+| `holdprint_action_execute` | Só com o fluxo de prévia habilitado: executa uma ação destrutiva a partir do `previewId` |
 | `holdprint_attach_document` | Anexar um HTML (ex.: proposta) a um orçamento |
 | `holdprint_import` | Importar clientes/fornecedores em lote (prévia obrigatória) |
 | `holdprint_import_financials` | Importar contas a receber/pagar em lote (prévia obrigatória) |
@@ -85,17 +85,19 @@ Receitas completas (relatórios, custo de orçamento, etc.): ver `journeys.md`.
 - Coleções com flag `active` (ex.: Product, Entity, FinancialAccount): para "somente ativos",
   adicione `where: { active: true }`. Budget/Process/Equipment **não** têm `active` — use `state`.
 
-## Ações: direto, ou prévia + execução quando destrutiva
+## Ações: direto, ou confirmadas quando destrutivas
 
 - Ação **não destrutiva** (`destructive: false` em `holdprint_discover_actions`): `holdprint_action` executa **direto**.
   `dryRun: true` (atenção: `dryRun`, camelCase) só se você quiser simular.
 - Ação **destrutiva** (`destructive: true`: apagar, liquidar, estornar, mover dinheiro, emitir/cancelar NF-e):
-  `holdprint_action` **recusa**. O caminho é:
-  1. `holdprint_action_preview { actionName, args }` — não executa; devolve o efeito e um `previewId`.
+  sem `confirmed: true`, `holdprint_action` **não executa**. O caminho é:
+  1. `holdprint_action { actionName, args, dryRun: true }` — simula e mostra o efeito, sem executar.
   2. **Mostre o efeito ao usuário e espere a aprovação dele.**
-  3. `holdprint_action_execute { previewId }` — executa exatamente o que a prévia mostrou.
-- O `previewId` é de **uso único**, vale **10 minutos** e só serve para a mesma conta, o mesmo usuário e o mesmo
-  `actionName` + `args`. Venceu ou foi usado: rode a prévia de novo. `confirmed: true` não existe mais e não executa nada.
+  3. `holdprint_action { actionName, args, confirmed: true }` — com os mesmos `actionName` e `args`.
+- **Fluxo de prévia (opcional):** quando o servidor do MCP roda com `HOLDPRINT_PREVIEW_FLOW` habilitado, existem
+  `holdprint_action_preview { actionName, args }` (devolve o efeito e um `previewId` de uso único, 10 minutos, mesma conta,
+  usuário e ação) e `holdprint_action_execute { previewId }`, e a ação destrutiva passa a ir por eles. Use esse caminho
+  só se essas tools aparecerem na lista ou se `holdprint_action` mandar usá-lo.
 - **Importações em lote** (`holdprint_import*`): `dry_run` é true por padrão e devolve um `previewId`. Para gravar,
   envie `dry_run: false` **com o `previewId` da simulação do mesmo conteúdo** (mesmas linhas, mapeamento e opções).
   Sem `previewId`, ou com conteúdo alterado, nada é criado.
@@ -124,7 +126,7 @@ refresh do Hold Identity, cifrado). As tools respondem com os dados e a visibili
   Para repetir de propósito (ex.: a mesma movimentação de estoque duas vezes), mude algo que identifique a operação (observação,
   descrição). As escritas executam direto; só uma rota marcada para aprovação devolve "Aprovação necessária: <link>" (caso raro): mostre o
   link, espere o usuário aprovar na tela, confira com `holdprint_check_approval` e repita a mesma tool com `approval_id`. Nunca contorne.
-  Antes de escrita de dinheiro, nota fiscal ou mensagem externa, mostre ao usuário o efeito (use `holdprint_action_preview`).
+  Antes de escrita de dinheiro, nota fiscal ou mensagem externa, mostre ao usuário o efeito (`dryRun: true`, ou `holdprint_action_preview` se o fluxo de prévia estiver habilitado).
 - No modo hold, `holdprint_attach_document` (upload multipart) não pode ser aprovado por link (o corpo muda a cada envio): se a rota
   vier marcada para aprovação, a tool avisa e o anexo deve ser feito pela tela (ou por `holdprint files upload` na CLI).
   `holdprint_budget_link` (gerar link público) segue o mesmo caminho das outras escritas: executa direto.
@@ -139,7 +141,7 @@ refresh do Hold Identity, cifrado). As tools respondem com os dados e a visibili
 | Inventar nome de entidade/campo | Use `holdprint_discover` + `holdprint_describe` primeiro |
 | Enum em pt-BR ou número (`"Ganho"`, `1`) | Use o valor em inglês (`"Won"`) |
 | Somar valor em R$ com `aggregate` e vir errado | Valores moram em sub-docs → use `holdprint_report` |
-| Tentar executar ação destrutiva por `holdprint_action` (ou mandar `confirmed: true`) | Use `holdprint_action_preview` → mostre o efeito ao usuário e confirme → `holdprint_action_execute` |
+| Executar ação destrutiva sem mostrar o efeito, ou mandar `confirmed: true` sem a aprovação do usuário | `dryRun: true` → mostre o efeito e espere a aprovação → `confirmed: true` (com o fluxo de prévia habilitado: `holdprint_action_preview` → `holdprint_action_execute`) |
 | Gravar um lote com `dry_run: false` sem `previewId` | Rode a simulação primeiro e reenvie o mesmo conteúdo com o `previewId` dela |
 | Mandar `dry_run` em `holdprint_action` | O parâmetro dessa tool é `dryRun` (camelCase); os importadores é que usam `dry_run` |
 | Achar que "não tem dados" | Pode estar filtrando excluídos; tente `includeDeleted: true` para conferir |

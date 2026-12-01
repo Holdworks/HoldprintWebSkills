@@ -1,6 +1,6 @@
 # Tools do MCP
 
-28 tools — a LLM as compõe para qualquer pergunta. Você não precisa decorá-las; esta referência é para conferência. As de leitura não alteram nada; as de escrita seguem a regra de prévia abaixo.
+28 tools — a LLM as compõe para qualquer pergunta. Você não precisa decorá-las; esta referência é para conferência. As de leitura não alteram nada; as de escrita seguem a regra de confirmação abaixo.
 
 ## Fluxo canônico
 
@@ -123,7 +123,7 @@ intenção pt-BR ou nome (ex.: "ganhar orçamento").
 
 ### `holdprint_action`escrita
 
-Executa uma ação **não destrutiva**, direto. Ação marcada `destructive` é recusada aqui: use a prévia e a execução abaixo.
+Executa uma ação. A **não destrutiva** executa direto. A marcada `destructive` só executa com `confirmed: true`, enviado depois que o usuário viu o efeito (`dryRun: true`) e aprovou.
 
 `actionName`
 
@@ -137,9 +137,13 @@ path params + corpo.
 
 default **false**. true só simula (o nome é `dryRun`, não `dry_run`).
 
+`confirmed`opcional
+
+default **false**. true executa a ação destrutiva; só depois da aprovação do usuário.
+
 ### `holdprint_action_preview`leitura
 
-Simula uma ação sem executar: devolve o efeito (rota, corpo, efeitos colaterais, aviso de cascata) e um `previewId`. Obrigatória nas ações destrutivas.
+**Opcional:** só existe quando o servidor do MCP roda com o fluxo de prévia habilitado (`HOLDPRINT_PREVIEW_FLOW`). Simula uma ação sem executar: devolve o efeito (rota, corpo, efeitos colaterais, aviso de cascata) e um `previewId`. Com o fluxo habilitado, é o caminho das ações destrutivas.
 
 `actionName`
 
@@ -151,7 +155,7 @@ os mesmos da execução.
 
 ### `holdprint_action_execute`escrita
 
-Executa exatamente o que a prévia mostrou. O `previewId` é de uso único, vale 10 minutos e só serve para a mesma conta, usuário e ação.
+**Opcional**, com o fluxo de prévia habilitado. Executa exatamente o que a prévia mostrou. O `previewId` é de uso único, vale 10 minutos e só serve para a mesma conta, usuário e ação.
 
 `previewId`
 
@@ -201,9 +205,9 @@ obrigatório com `dry_run:false`; uso único, 10 minutos, mesmo conteúdo.
 
 Retorna jornadas comuns com os `args` já modelados — use antes de montar do zero.
 
-> **Ação destrutiva exige prévia**
+> **Ação destrutiva exige confirmação**
 > 
-> Apagar, liquidar, estornar e emitir ou cancelar nota passam por duas etapas: a prévia mostra o efeito e devolve um código de uso único (10 minutos); só ele executa. Importações em lote seguem a mesma regra. Ação não destrutiva executa direto.
+> Apagar, liquidar, estornar e emitir ou cancelar nota passam por duas etapas: a IA simula e mostra o efeito, e só executa com `confirmed: true` depois que você aprova. Se o servidor tiver o fluxo de prévia habilitado, a prévia devolve um código de uso único (10 minutos) e só ele executa. Importações em lote simulam por padrão e só gravam com o código da simulação. Ação não destrutiva executa direto.
 
 ---
 Fonte: https://docs.holdworks.ai/conectar-ia/tools-do-mcp/

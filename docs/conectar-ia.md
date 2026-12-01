@@ -34,11 +34,6 @@ A IA chama a tool `holdprint_report` e responde com os números da sua conta. Ve
 3.  **Pergunte**
     
     Em português, como falaria com alguém da equipe.
-    
-
-> **Quer telas e automações dentro do Holdprint?**
-> 
-> A mesma IA pode criar plugins: páginas no menu, botões nas telas, abas, cards e rotinas automáticas. Veja [Plugins](https://docs.holdworks.ai/plugins.md).
 
 ---
 Fonte: https://docs.holdworks.ai/conectar-ia/
