@@ -300,7 +300,7 @@ npx @holdprint/skills update</code></pre>
       <p class="section-sub">Tools genéricas — a LLM as compõe para qualquer pergunta. Você não precisa decorá-las; esta referência é para conferência.</p>
 
       <h3>Fluxo canônico</h3>
-      <p>Não chute nomes de entidade ou campo. Sempre: <code class="inline">discover</code> → <code class="inline">describe</code> → <code class="inline">query</code> / <code class="inline">count</code> / <code class="inline">aggregate</code>. Para valores em R$ que somam sub-documentos, use <code class="inline">report</code>. Para escrever, <code class="inline">discover_actions</code> → <code class="inline">action</code> (dry-run primeiro).</p>
+      <p>Não chute nomes de entidade ou campo. Sempre: <code class="inline">discover</code> → <code class="inline">describe</code> → <code class="inline">query</code> / <code class="inline">count</code> / <code class="inline">aggregate</code>. Para valores em R$ que somam sub-documentos, use <code class="inline">report</code>. Para escrever, <code class="inline">discover_actions</code> → <code class="inline">action</code> (executa direto; ação destrutiva pede prévia e confirmação).</p>
 
       <div class="ref">
         <div class="ref-head"><code>holdprint_discover</code><span class="ref-tag">leitura</span></div>
@@ -388,26 +388,26 @@ npx @holdprint/skills update</code></pre>
 
       <div class="ref">
         <div class="ref-head"><code>holdprint_action</code><span class="ref-tag">escrita</span></div>
-        <div class="ref-body"><p>Executa uma ação. <strong>Roda em prévia (dry-run) por padrão</strong> — nada é gravado sem confirmação.</p>
+        <div class="ref-body"><p>Executa uma ação. <strong>Executa direto</strong> (<code class="inline">dryRun</code> é false por padrão). Ação destrutiva exige <code class="inline">confirmed:true</code>: rode antes com <code class="inline">dryRun:true</code>, mostre a prévia e só então confirme.</p>
           <div class="params">
             <div class="param"><code>actionName</code><span>de discover_actions.</span></div>
             <div class="param"><code>args?</code><span>path params + corpo.</span></div>
-            <div class="param"><code>dryRun?</code><span>default <strong>true</strong> (prévia, nada é gravado). <code class="inline">false</code> para efetivar.</span></div>
-            <div class="param"><code>confirmed?</code><span>true (junto com <code class="inline">dryRun:false</code>) para ações destrutivas.</span></div>
+            <div class="param"><code>dryRun?</code><span>default <strong>false</strong> (executa). <code class="inline">true</code> devolve só a prévia, nada é gravado.</span></div>
+            <div class="param"><code>confirmed?</code><span>true para ações destrutivas; sem ele a chamada é recusada.</span></div>
           </div>
         </div>
       </div>
 
       <div class="ref">
         <div class="ref-head"><code>holdprint_add_item</code><span class="ref-tag">escrita</span></div>
-        <div class="ref-body"><p>Coloca itens no orçamento a partir de um produto, inclusive brinde de catálogo. O preço de brinde sai da tabela de Markup (Brindes), sem créditos de IA. Nome de fornecedor é recusado em nome/descrição.</p>
+        <div class="ref-body"><p>Coloca itens no orçamento a partir de um produto, inclusive brinde de catálogo. O preço de brinde sai da tabela de Markup (Brindes), sem créditos de IA. Em item de brinde (<code class="inline">gift</code>), nome de fornecedor é recusado em nome/descrição.</p>
           <div class="params">
             <div class="param"><code>budgetId</code><span>orçamento.</span></div>
             <div class="param"><code>items?</code><span>até 6 itens por chamada.</span></div>
-            <div class="param"><code>productPublicId?</code><span>produto (um item só).</span></div>
-            <div class="param"><code>name?, description?</code><span>como o cliente lê (sem citar fornecedor).</span></div>
+            <div class="param"><code>productPublicId?</code><span>produto (um item só); em brinde, o que o holdprint_gift_search devolve.</span></div>
+            <div class="param"><code>name?, description?</code><span>como o cliente lê (em brinde, sem citar fornecedor).</span></div>
             <div class="param"><code>price?</code><span>preço fechado do item; sem ele, vale o método de preço da conta.</span></div>
-            <div class="param"><code>gift?</code><span>brinde: <code class="inline">{supplierSlug, ref, variants, personalizations}</code> (de holdprint_gift_search).</span></div>
+            <div class="param"><code>gift?</code><span>brinde: <code class="inline">{supplierSlug, ref, variants, personalizations}</code> (de holdprint_gift_search), junto com o <code class="inline">productPublicId</code> do item.</span></div>
             <div class="param"><code>costs?</code><span>custos informados direto, sem IA: <code class="inline">supplierCost</code>, <code class="inline">supplierCode</code>, <code class="inline">supplierName</code>, <code class="inline">laborLines</code>, <code class="inline">materialLines</code>.</span></div>
             <div class="param"><code>quantity?, measures?, aiPrompt?</code><span>quantidade, medidas e descrição para produto IA.</span></div>
           </div>
@@ -439,7 +439,7 @@ npx @holdprint/skills update</code></pre>
 
       <div class="ref">
         <div class="ref-head"><code>holdprint_create_quote</code><span class="ref-tag">escrita · prévia</span></div>
-        <div class="ref-body"><p>Monta a cotação inteira: cliente, orçamento, itens, anexos e tarefa. Roda em prévia por padrão; com <code class="inline">dryRun:false</code> executa em ordem e para no primeiro erro.</p>
+        <div class="ref-body"><p>Monta a cotação inteira: cliente, orçamento, itens, anexos e tarefa. Roda em prévia por padrão; com <code class="inline">dryRun:false</code> executa em ordem e para no primeiro erro. Nome de fornecedor é recusado em nome/descrição dos itens.</p>
           <div class="params">
             <div class="param"><code>customer</code><span>id, CNPJ/CPF ou nome; contato obrigatório para cliente novo ou sem contato.</span></div>
             <div class="param"><code>budget</code><span>título, funil, etapa, empresa…</span></div>
@@ -477,7 +477,7 @@ npx @holdprint/skills update</code></pre>
 
       <div class="callout info">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
-        <div><p class="ct-title">Escrever exige confirmação</p><p>Ações que alteram dados rodam primeiro em prévia (dry-run). Nada é gravado sem você confirmar.</p></div>
+        <div><p class="ct-title">Ações destrutivas exigem confirmação</p><p>Liquidar, estornar, cancelar NF-e e outras ações destrutivas só rodam com sua confirmação, depois de a IA mostrar a prévia. As demais ações executam direto, e a cotação completa (<code class="inline">holdprint_create_quote</code>) mostra a prévia antes de criar.</p></div>
       </div>
     </section>
 
@@ -2035,7 +2035,7 @@ x-api-key: sua_api_key_aqui</code></pre></div>
       <div class="faq">
         <details open><summary>Preciso saber programar?</summary><div class="faq-a"><p>Não. Você conversa em português com a LLM; ela usa as tools do MCP (ou o banco read-only) para responder, gerar relatórios e montar integrações.</p></div></details>
         <details><summary>Qual a diferença entre MCP e banco read-only?</summary><div class="faq-a"><p>O MCP é o caminho recomendado: simples e seguro, com login por OAuth e tools prontas. O banco read-only é para casos avançados que precisam de queries diretas no MongoDB.</p></div></details>
-        <details><summary>É seguro? A IA pode alterar meus dados?</summary><div class="faq-a"><p>Pelo MCP, ações que alteram dados rodam primeiro em prévia (dry-run) e exigem confirmação. O acesso ao banco é somente leitura. Você continua no controle.</p></div></details>
+        <details><summary>É seguro? A IA pode alterar meus dados?</summary><div class="faq-a"><p>Pelo MCP, ações destrutivas (como estornar ou cancelar NF-e) só rodam com sua confirmação, depois de uma prévia, e a cotação completa mostra a prévia antes de criar. O acesso ao banco é somente leitura. Você continua no controle.</p></div></details>
         <details><summary>As skills funcionam em quais ferramentas?</summary><div class="faq-a"><p>Claude Code, Codex, Cursor, Gemini CLI e GitHub Copilot. O comando <code class="inline">npx @holdprint/skills install</code> detecta o que você tem instalado.</p></div></details>
         <details><summary>Meus dados ficam expostos publicamente?</summary><div class="faq-a"><p>Não. O acesso é por conta: o login OAuth identifica você e a IA só enxerga os dados da sua empresa. As credenciais não são compartilhadas com o aplicativo de IA.</p></div></details>
       </div>

@@ -50,15 +50,22 @@ holdprint_report { report: "jobs_atrasados", startDate: "2026-06-01", endDate: "
 ```
 holdprint_discover_actions { query: "ganhar orçamento" }
 ```
-2. Prévia (dry-run, default):
+2. Executar (vai direto: `dryRun` é false por padrão; diga ao usuário o que vai fazer):
 ```
 holdprint_action { actionName: "win-budget", args: { budgetId: "..." } }
 ```
-3. Mostrar a prévia ao usuário. Só então efetivar:
+Para só conferir o que seria enviado, passe `dryRun: true`.
+
+## Ação destrutiva (liquidar, estornar, cancelar NF-e…)
+`destructive: true` no `holdprint_discover_actions`. Sem `confirmed: true` a chamada é recusada.
+1. Prévia:
 ```
-holdprint_action { actionName: "win-budget", args: { budgetId: "..." }, dryRun: false }
+holdprint_action { actionName: "<ação destrutiva>", args: { ... }, dryRun: true }
 ```
-Ações destrutivas exigem também `confirmed: true`.
+2. Mostrar a prévia ao usuário. Com o aceite explícito dele:
+```
+holdprint_action { actionName: "<ação destrutiva>", args: { ... }, confirmed: true }
+```
 
 ## Orçamento de brinde (do catálogo do fornecedor ao link do cliente)
 Dados abaixo são fictícios.
@@ -66,14 +73,14 @@ Dados abaixo são fictícios.
 ```
 holdprint_gift_search { query: "garrafa térmica", quantity: 100 }
 ```
-Anote `supplierSlug` e `ref` (ex.: ref "12345"). O nome do fornecedor é interno: nunca o escreva em nome/descrição do item.
-2. Criar o orçamento com a ação `create-budget` (prévia primeiro). Cliente sem contato cadastrado: inclua o contato antes.
+Anote `productPublicId`, `supplierSlug` e `ref` (ex.: ref "12345"). O nome do fornecedor é interno: o servidor o recusa em nome/descrição de item de brinde.
+2. Criar o orçamento com a ação `create-budget` (executa direto). Cliente sem contato cadastrado: inclua o contato antes (`holdprint_discover_actions { query: "incluir contato em cliente" }`, com `contactType` 1 ou 99).
 ```
 holdprint_action { actionName: "create-budget", args: { ... } }
 ```
 3. Colocar o item com `gift` (preço pela tabela de Markup, sem créditos de IA; `price` fecha o preço):
 ```
-holdprint_add_item { budgetId: "...", productPublicId: 1,
+holdprint_add_item { budgetId: "...", productPublicId: "<productPublicId do gift_search>",
   name: "Garrafa térmica 500ml personalizada",
   gift: { supplierSlug: "fornecedor-exemplo", ref: "12345",
           variants: [{ colorName: "Azul", quantity: 100 }],
@@ -90,11 +97,11 @@ holdprint_budget_link { budgetId: "..." }
 ```
 
 ### Atalho: tudo numa chamada
-`holdprint_create_quote` cria cliente (se novo), orçamento, itens, anexos e tarefa. Roda em prévia por padrão; confira o plano e o preço de cada brinde, depois repita com `dryRun: false`.
+`holdprint_create_quote` cria cliente (se novo), orçamento, itens, anexos e tarefa. Roda em prévia por padrão; confira o plano e o preço de cada brinde, depois repita com `dryRun: false`. Nome de fornecedor é recusado em nome/descrição de qualquer item.
 ```
 holdprint_create_quote { customer: { name: "Cliente Exemplo", contact: { name: "Maria Exemplo", email: "maria@exemplo.com" } },
   budget: { title: "Brindes Cliente Exemplo" },
-  items: [ { productPublicId: 1, gift: { supplierSlug: "fornecedor-exemplo", ref: "12345", variants: [{ colorName: "Azul", quantity: 100 }], personalizations: [] } } ] }
+  items: [ { productPublicId: "<productPublicId do gift_search>", gift: { supplierSlug: "fornecedor-exemplo", ref: "12345", variants: [{ colorName: "Azul", quantity: 100 }], personalizations: [] } } ] }
 ```
 
 ## Quem aprovou pelo link?

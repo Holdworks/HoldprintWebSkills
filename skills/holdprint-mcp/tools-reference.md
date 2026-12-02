@@ -40,21 +40,21 @@ Parâmetros exatos de cada tool. (Os nomes de campo das *entidades* você obtém
 ## holdprint_action
 - `actionName` (string) — de `holdprint_discover_actions`.
 - `args?` (objeto) — path params + corpo.
-- `dryRun?` (bool, **default true**) — prévia: nada é gravado. `false` para executar de verdade.
-- `confirmed?` (bool) — necessário (true) com `dryRun: false` para ações destrutivas.
-- Comportamento: dry-run devolve PRÉVIA. Mostre ao usuário antes de efetivar.
+- `dryRun?` (bool, **default false**) — sem ele a ação executa. `true` devolve só a PRÉVIA (nada é gravado).
+- `confirmed?` (bool) — obrigatório (true) para ações destrutivas; sem ele a chamada é recusada e descreve o efeito.
+- Comportamento: executa direto. Ação destrutiva: `dryRun: true` → mostre a prévia ao usuário → com o aceite, repita com `confirmed: true`.
 
 ## holdprint_add_item
 Coloca itens no orçamento a partir de um produto do sistema (calcula o preço como a tela e preserva os itens já existentes).
 - `budgetId` (string) — ObjectId do orçamento.
 - `items?` (array, até 6 por chamada) — vários itens; quando informado, os campos soltos abaixo são ignorados. Cada item aceita os mesmos campos abaixo.
-- `productPublicId?` (number) — publicId do produto (um item só).
-- `name?` (string) — nome do item como o cliente vê. **Não pode citar nome de fornecedor.**
-- `description?` (string) — descrição comercial que o cliente lê. **Não pode citar nome de fornecedor.**
+- `productPublicId?` (number) — publicId do produto (um item só). Em brinde é obrigatório: o `productPublicId` (produto `catalogMode`) que o `holdprint_gift_search` devolve.
+- `name?` (string) — nome do item como o cliente vê. **Em item `gift`, não pode citar nome de fornecedor** (o servidor recusa).
+- `description?` (string) — descrição comercial que o cliente lê. **Em item `gift`, não pode citar nome de fornecedor** (o servidor recusa).
 - `price?` (number > 0) — preço fechado com o cliente para o item (total); sem ele, sai do método de preço da conta.
 - `quantity?` (number, default 1), `measures?` (objeto, ex.: `{WIDTH, HEIGHT, COPIES}`), `checklistAnswers?`, `feedstockOptions?`.
 - `aiPrompt?` (string) — produto IA: descrição em texto natural; a IA calcula custo.
-- `gift?` (objeto) — brinde de catálogo (use `holdprint_gift_search`): `{ supplierSlug, ref, variants: [{ colorName ou sku, quantity }], personalizations: [{ technique, sizeLabel?, colors?, location?, source? }] }`. `source`: `own` (gravação na gráfica, padrão) ou `supplier`. O servidor compõe o custo e calcula o preço pela tabela de Markup (Brindes); **sem créditos de IA**.
+- `gift?` (objeto) — brinde de catálogo (use `holdprint_gift_search`; o item leva também o `productPublicId`): `{ supplierSlug, ref, variants: [{ colorName ou sku, quantity }], personalizations: [{ technique, sizeLabel?, colors?, location?, source? }] }`. `source`: `own` (gravação na gráfica, padrão) ou `supplier`. O servidor compõe o custo e calcula o preço pela tabela de Markup (Brindes); **sem créditos de IA**.
 - `costs?` (objeto) — custos informados direto, sem IA: `{ supplierCost?, supplierCode?, supplierName?, laborLines?: [{ costCenterId, minutes, description? }], materialLines?: [{ feedstockPublicId?, description, quantity, unit?, unitCost }] }`. Em brinde, só `supplierCost`. `supplierName` fica só na linha interna de custo.
 - `previewChecklists?` (bool) — devolve as perguntas pendentes do checklist sem salvar.
 - `proposalId?` (string) — proposta-alvo (default: a primeira).
@@ -67,7 +67,7 @@ Busca brindes no catálogo dos fornecedores integrados. Leitura. Exige o e-comme
 - `quantity?` (number) — devolve a faixa de custo que vale para essa quantidade.
 - `color?` (string) — filtra cores cujo nome contém o texto.
 - `limit?` (number) — quantos produtos detalhar.
-- Retorna, por produto: referência, nome, medidas, materiais, imagens, técnicas de personalização (com tamanhos), e por cor: estoque (com data da última sincronização), imagem e faixa de custo. `supplierSlug` e `ref` vão no `gift` do `holdprint_add_item`. O nome do fornecedor é de uso interno: não mostre ao cliente final.
+- Retorna, por produto: referência, nome, medidas, materiais, imagens, técnicas de personalização (com tamanhos), e por cor: estoque (com data da última sincronização), imagem e faixa de custo. Anote `productPublicId`, `supplierSlug` e `ref`: o `productPublicId` vai no item do `holdprint_add_item` e `supplierSlug`/`ref` no `gift`. O nome do fornecedor é de uso interno: não mostre ao cliente final.
 
 ## holdprint_upload_file
 Envia um arquivo e anexa. Escrita. Limite de 15 MiB.
@@ -78,7 +78,7 @@ Envia um arquivo e anexa. Escrita. Limite de 15 MiB.
 - Retorna `{ accountFileIds, attachedTo }`.
 
 ## holdprint_create_quote
-Monta uma cotação inteira. **Prévia por padrão** (`dryRun: true`): mostra o plano e o preço de cada brinde, sem criar nada. Com `dryRun: false` executa em ordem, para no primeiro erro, nunca apaga nada e devolve `{ created, done, failedStep, error, howToContinue }`.
+Monta uma cotação inteira. **Prévia por padrão** (`dryRun: true`): mostra o plano e o preço de cada brinde, sem criar nada. Com `dryRun: false` executa em ordem, para no primeiro erro, nunca apaga nada e devolve `{ created, done, failedStep, error, howToContinue }`. Nome de fornecedor é recusado em `name`/`description` de qualquer item.
 - `customer` (objeto) — `{ id? | document? | name?, contact? }`. `contact` (`{ name, email?, phone?, role? }`) é obrigatório para cliente novo ou sem contato.
 - `budget` (objeto) — `{ title, funnelId?, stepId?, companyId?, targetDateApprove?, responsibleUserId? }`.
 - `items` (array) — mesma especificação do `holdprint_add_item` (`gift`, `costs`, `productPublicId`…).

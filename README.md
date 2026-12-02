@@ -34,7 +34,7 @@ Mostra o passo-a-passo para conectar ao MCP hospedado (você loga com seu e-mail
 
 | Skill | Público | Conteúdo |
 |---|---|---|
-| `holdprint-mcp` | Clientes que usam o MCP | As tools `holdprint_*` (leitura, escrita, brindes e cotação), fluxo `discover → describe → query/aggregate`, ações com dry-run |
+| `holdprint-mcp` | Clientes que usam o MCP | As tools `holdprint_*` (leitura, escrita, brindes e cotação), fluxo `discover → describe → query/aggregate`, ações (execução direta; destrutivas com prévia e confirmação) |
 | `holdprint-mongo` | Clientes com string read-only | Collections, soft-delete, Budget↔CostMemento, Block/BlockContent, `custom_fields`/`fields_values`, FieldResolver |
 
 ## Licença

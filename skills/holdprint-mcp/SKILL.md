@@ -34,7 +34,7 @@ Para tarefas comuns, antes de montar do zero: `holdprint_examples` (jornadas pro
 | `holdprint_aggregate` | sum/avg/min/max/count de um campo numérico, com `groupBy` opcional |
 | `holdprint_get` | Buscar 1 registro por `id` |
 | `holdprint_discover_actions` | Descobrir ações não-CRUD (ganhar orçamento, emitir NFe…) e seus parâmetros |
-| `holdprint_action` | Executar uma ação. **`dryRun` é true por padrão** — veja abaixo |
+| `holdprint_action` | Executar uma ação. **Executa direto** (`dryRun` é false por padrão); destrutiva exige `confirmed: true` — veja abaixo |
 | `holdprint_add_item` | Pôr item no orçamento a partir de um produto, inclusive brinde de catálogo (`gift`) e custos informados (`costs`) |
 | `holdprint_gift_search` | Buscar brindes nos fornecedores integrados (estoque por cor, faixa de custo, personalizações) |
 | `holdprint_upload_file` | Enviar arquivo (base64 ou URL https) e anexar a orçamento, imagem de item ou job |
@@ -51,15 +51,15 @@ Receitas completas (relatórios, custo de orçamento, etc.): ver `journeys.md`.
 
 Jornada resumida (detalhes em `journeys.md`):
 
-1. `holdprint_gift_search` — acha o brinde (`supplierSlug`, `ref`, cores, estoque, técnicas de personalização).
-2. Criar o orçamento (ação `create-budget`, com prévia). Cliente sem contato: incluir o contato antes.
-3. `holdprint_add_item` com `gift` — o preço vem da tabela de Markup (Brindes) do servidor, sem créditos de IA. `price` fecha o preço.
+1. `holdprint_gift_search` — acha o brinde (cores, estoque, técnicas de personalização). Anote `productPublicId`, `supplierSlug` e `ref`.
+2. Criar o orçamento (ação `create-budget`; executa direto). Cliente sem contato: inclua o contato antes (`holdprint_discover_actions { query: "incluir contato em cliente" }`, informando `contactType`).
+3. `holdprint_add_item` com `productPublicId` e `gift` — o preço vem da tabela de Markup (Brindes) do servidor, sem créditos de IA. `price` fecha o preço.
 4. `holdprint_upload_file` — arte/imagem no orçamento ou na imagem do item.
 5. `holdprint_budget_link` — link para o cliente.
 
 Atalho: `holdprint_create_quote` faz tudo isso numa chamada (prévia por padrão). Para saber quem aprovou pelo link: `holdprint_budget_approvals` (aprovar pelo link não ganha o orçamento).
 
-**Nome de fornecedor é de uso interno:** nunca em `name`/`description` de item (o servidor recusa) nem em texto que o cliente lê.
+**Nome de fornecedor é de uso interno:** o servidor recusa nome de fornecedor em `name`/`description` de item de brinde (`gift`) e em qualquer item do `holdprint_create_quote`. Nos demais itens não há trava, mas também não o escreva em texto que o cliente lê.
 
 ## Filtros (`where`) — formato
 
@@ -81,11 +81,15 @@ Atalho: `holdprint_create_quote` faz tudo isso numa chamada (prévia por padrão
 - Coleções com flag `active` (ex.: Product, Entity, FinancialAccount): para "somente ativos",
   adicione `where: { active: true }`. Budget/Process/Equipment **não** têm `active` — use `state`.
 
-## Ações são dry-run por padrão (segurança)
+## Ações: execução direta, confirmação nas destrutivas (segurança)
 
-`holdprint_action` roda em **`dryRun: true`** e devolve uma PRÉVIA sem executar.
-SEMPRE mostre a prévia ao usuário e só então execute com `dryRun: false`
-(e `confirmed: true` se a ação for destrutiva). Nunca execute uma ação destrutiva sem confirmação explícita.
+`holdprint_action` **executa direto**: `dryRun` é `false` por padrão. Antes de uma ação que grava, diga ao usuário o que vai fazer.
+Ações **destrutivas** (`destructive: true` em `holdprint_discover_actions`: liquidar, estornar, emitir/cancelar NF-e, mover dinheiro…)
+exigem `confirmed: true`; sem ele a chamada é recusada e descreve o efeito. Fluxo: `dryRun: true` para ver a PRÉVIA →
+mostre ao usuário → com o aceite explícito dele, repita com `confirmed: true`. Nunca execute uma ação destrutiva sem esse aceite.
+`dryRun: true` também serve para conferir o corpo de qualquer ação antes de executá-la.
+
+`holdprint_create_quote` é o contrário: **prévia por padrão** (`dryRun: true`); `dryRun: false` executa.
 
 ## Erros comuns
 
@@ -94,5 +98,6 @@ SEMPRE mostre a prévia ao usuário e só então execute com `dryRun: false`
 | Inventar nome de entidade/campo | Use `holdprint_discover` + `holdprint_describe` primeiro |
 | Enum em pt-BR ou número (`"Ganho"`, `1`) | Use o valor em inglês (`"Won"`) |
 | Somar valor em R$ com `aggregate` e vir errado | Valores moram em sub-docs → use `holdprint_report` |
-| Executar ação sem mostrar a prévia | `holdprint_action` é dry-run; mostre antes de efetivar |
+| Executar ação destrutiva sem o aceite do usuário | Rode com `dryRun: true`, mostre a prévia e só então repita com `confirmed: true` |
+| Esperar prévia de `holdprint_action` | Ela executa direto; passe `dryRun: true` para só ver o que seria enviado |
 | Achar que "não tem dados" | Pode estar filtrando excluídos; tente `includeDeleted: true` para conferir |
