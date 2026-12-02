@@ -7,7 +7,7 @@ description: Use when working with a Holdprint ERP through the hosted Holdprint 
 
 ## O que é
 
-O MCP da Holdprint expõe **10 tools genéricas** (`holdprint_*`). Você fala uma linguagem
+O MCP da Holdprint expõe tools genéricas (`holdprint_*`) de leitura, escrita e ações. Você fala uma linguagem
 simples; o servidor traduz para o formato interno da API, converte enums (ex.: `state 'Open' → 1`)
 e **injeta `deleted: false` automaticamente** (não traz registros excluídos a menos que você peça).
 
@@ -23,7 +23,7 @@ Sempre siga este fluxo — não adivinhe nomes de entidade ou de campo:
 
 Para tarefas comuns, antes de montar do zero: `holdprint_examples` (jornadas prontas).
 
-## As 10 tools
+## As tools
 
 | Tool | Quando usar |
 |---|---|
@@ -35,11 +35,31 @@ Para tarefas comuns, antes de montar do zero: `holdprint_examples` (jornadas pro
 | `holdprint_get` | Buscar 1 registro por `id` |
 | `holdprint_discover_actions` | Descobrir ações não-CRUD (ganhar orçamento, emitir NFe…) e seus parâmetros |
 | `holdprint_action` | Executar uma ação. **`dryRun` é true por padrão** — veja abaixo |
+| `holdprint_add_item` | Pôr item no orçamento a partir de um produto, inclusive brinde de catálogo (`gift`) e custos informados (`costs`) |
+| `holdprint_gift_search` | Buscar brindes nos fornecedores integrados (estoque por cor, faixa de custo, personalizações) |
+| `holdprint_upload_file` | Enviar arquivo (base64 ou URL https) e anexar a orçamento, imagem de item ou job |
+| `holdprint_create_quote` | Montar a cotação inteira de uma vez (cliente, orçamento, itens, anexos, tarefa). Prévia por padrão |
+| `holdprint_budget_link` | Gerar o link público do orçamento para enviar ao cliente |
+| `holdprint_budget_approvals` | Listar orçamentos aprovados pelo cliente no link público desde uma data |
 | `holdprint_report` | Relatórios em R$ que somam sub-documentos (vendas_total, nfe_faturamento…) |
 | `holdprint_examples` | Exemplos prontos de jornadas comuns |
 
 Parâmetros detalhados de cada tool: ver `tools-reference.md`.
 Receitas completas (relatórios, custo de orçamento, etc.): ver `journeys.md`.
+
+## Orçamento de brinde
+
+Jornada resumida (detalhes em `journeys.md`):
+
+1. `holdprint_gift_search` — acha o brinde (`supplierSlug`, `ref`, cores, estoque, técnicas de personalização).
+2. Criar o orçamento (ação `create-budget`, com prévia). Cliente sem contato: incluir o contato antes.
+3. `holdprint_add_item` com `gift` — o preço vem da tabela de Markup (Brindes) do servidor, sem créditos de IA. `price` fecha o preço.
+4. `holdprint_upload_file` — arte/imagem no orçamento ou na imagem do item.
+5. `holdprint_budget_link` — link para o cliente.
+
+Atalho: `holdprint_create_quote` faz tudo isso numa chamada (prévia por padrão). Para saber quem aprovou pelo link: `holdprint_budget_approvals` (aprovar pelo link não ganha o orçamento).
+
+**Nome de fornecedor é de uso interno:** nunca em `name`/`description` de item (o servidor recusa) nem em texto que o cliente lê.
 
 ## Filtros (`where`) — formato
 
@@ -53,6 +73,7 @@ Receitas completas (relatórios, custo de orçamento, etc.): ver `journeys.md`.
 - Datas em `YYYY-MM-DD`. Enums em **inglês** (`Open`, `Won`, `Lost`, `Approved`…), nunca em pt-BR nem números.
 - `fields`: liste os campos que quer de volta (default traz o mínimo).
 - `sort`: `'-campo'` (desc) ou `'campo'` (asc).
+- `search` (texto livre) só funciona em clientes/fornecedores (`Entity`): parte do nome, CPF/CNPJ, e-mail ou telefone. Em outras coleções dá erro explícito: use `where`.
 
 ## Soft-delete e "somente ativos"
 

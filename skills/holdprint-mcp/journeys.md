@@ -59,3 +59,52 @@ holdprint_action { actionName: "win-budget", args: { budgetId: "..." } }
 holdprint_action { actionName: "win-budget", args: { budgetId: "..." }, dryRun: false }
 ```
 Ações destrutivas exigem também `confirmed: true`.
+
+## Orçamento de brinde (do catálogo do fornecedor ao link do cliente)
+Dados abaixo são fictícios.
+1. Achar o brinde (a quantidade traz a faixa de custo certa):
+```
+holdprint_gift_search { query: "garrafa térmica", quantity: 100 }
+```
+Anote `supplierSlug` e `ref` (ex.: ref "12345"). O nome do fornecedor é interno: nunca o escreva em nome/descrição do item.
+2. Criar o orçamento com a ação `create-budget` (prévia primeiro). Cliente sem contato cadastrado: inclua o contato antes.
+```
+holdprint_action { actionName: "create-budget", args: { ... } }
+```
+3. Colocar o item com `gift` (preço pela tabela de Markup, sem créditos de IA; `price` fecha o preço):
+```
+holdprint_add_item { budgetId: "...", productPublicId: 1,
+  name: "Garrafa térmica 500ml personalizada",
+  gift: { supplierSlug: "fornecedor-exemplo", ref: "12345",
+          variants: [{ colorName: "Azul", quantity: 100 }],
+          personalizations: [{ technique: "Laser", sizeLabel: "5x5 cm" }] } }
+```
+4. Anexar a arte (na imagem do item, via `publicIdentification`):
+```
+holdprint_upload_file { fileName: "arte.png", url: "https://exemplo.com/arte.png",
+  attachTo: { budgetId: "...", itemPublicIdentification: 1 } }
+```
+5. Gerar o link para o cliente:
+```
+holdprint_budget_link { budgetId: "..." }
+```
+
+### Atalho: tudo numa chamada
+`holdprint_create_quote` cria cliente (se novo), orçamento, itens, anexos e tarefa. Roda em prévia por padrão; confira o plano e o preço de cada brinde, depois repita com `dryRun: false`.
+```
+holdprint_create_quote { customer: { name: "Cliente Exemplo", contact: { name: "Maria Exemplo", email: "maria@exemplo.com" } },
+  budget: { title: "Brindes Cliente Exemplo" },
+  items: [ { productPublicId: 1, gift: { supplierSlug: "fornecedor-exemplo", ref: "12345", variants: [{ colorName: "Azul", quantity: 100 }], personalizations: [] } } ] }
+```
+
+## Quem aprovou pelo link?
+```
+holdprint_budget_approvals { since: "2026-12-01" }
+```
+Aprovar pelo link **não ganha** o orçamento: ele segue no estado atual até alguém ganhá-lo (`holdprint_win_budget`).
+
+## Buscar cliente por nome, documento, e-mail ou telefone
+```
+holdprint_query { collection: "Entity", search: "12.345.678/0001-90" }
+```
+`search` só vale para clientes/fornecedores; em outras coleções use `where`.
