@@ -1,6 +1,6 @@
 # Skills & domínio do Holdprint
 
-As skills (`holdprint-mcp` e `holdprint-mongo`) ensinam a LLM as regras do domínio que ela erraria sozinha. O essencial:
+A skill `holdprint-mcp` ensina a LLM as regras do domínio que ela erraria sozinha. O essencial:
 
 ## O custo do orçamento NÃO está no Budget
 
@@ -16,7 +16,7 @@ No Mongo cru, enums são **inteiros** (`Budget.state`: 1=Open, 2=Lost, 3=Won) �
 
 > **Pelo MCP, você não lida com isso**
 > 
-> A skill `holdprint-mcp` + as tools já cuidam de enums, soft-delete e nomes. O detalhe acima importa para quem usa o **banco read-only** (skill `holdprint-mongo`).
+> A skill `holdprint-mcp` + as tools já cuidam de enums, soft-delete e nomes.
 
 ---
 Fonte: https://docs.holdworks.ai/conectar-ia/dominio/

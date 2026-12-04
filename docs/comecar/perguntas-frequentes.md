@@ -2,15 +2,11 @@
 
 Preciso saber programar?
 
-Não. Você conversa em português com a LLM; ela usa as tools do MCP (ou o banco read-only) para responder, gerar relatórios e montar integrações.
-
-Qual a diferença entre MCP e banco read-only?
-
-O MCP é o caminho recomendado: simples e seguro, com login por OAuth e tools prontas. O banco read-only é para casos avançados que precisam de queries diretas no MongoDB.
+Não. Você conversa em português com a LLM; ela usa as tools do MCP para responder, gerar relatórios e montar integrações.
 
 É seguro? A IA pode alterar meus dados?
 
-Pelo MCP, ações que alteram dados rodam primeiro em prévia (dry-run) e exigem confirmação. O acesso ao banco é somente leitura. Você continua no controle.
+Pelo MCP, ações que alteram dados rodam primeiro em prévia (dry-run) e exigem confirmação. Você continua no controle.
 
 As skills funcionam em quais ferramentas?
 
