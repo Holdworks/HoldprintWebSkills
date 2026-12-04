@@ -1,10 +1,10 @@
 # Tools do MCP
 
-28 tools — a LLM as compõe para qualquer pergunta. Você não precisa decorá-las; esta referência é para conferência. As de leitura não alteram nada; as de escrita seguem a regra de confirmação abaixo.
+Tools `holdprint_*` — a LLM as compõe para qualquer pergunta. Você não precisa decorá-las; esta referência é para conferência. As de leitura não alteram nada; as de escrita seguem a regra de confirmação abaixo.
 
 ## Fluxo canônico
 
-Não chute nomes de entidade ou campo. Sempre: `discover` → `describe` → `query` / `count` / `aggregate`. Para valores em R$ que somam sub-documentos, use `report`. Para escrever, `discover_actions` → `action` (dry-run primeiro).
+Não chute nomes de entidade ou campo. Sempre: `discover` → `describe` → `query` / `count` / `aggregate`. Para valores em R$ que somam sub-documentos, use `report`. Para escrever, `discover_actions` → `action` (executa direto; ação destrutiva pede prévia e confirmação).
 
 ### `holdprint_discover`leitura
 
@@ -52,7 +52,7 @@ paginação.
 
 `search`opcional
 
-busca textual livre.
+busca de cadastros, só em clientes/fornecedores (`Entity`): parte do nome, CPF/CNPJ, e-mail ou telefone. CPF só com dígito verificador válido; senão o número é tratado como telefone. Em outras coleções dá erro: use `where`.
 
 ```javascript
 holdprint_query({
@@ -123,7 +123,7 @@ intenção pt-BR ou nome (ex.: "ganhar orçamento").
 
 ### `holdprint_action`escrita
 
-Executa uma ação. A **não destrutiva** executa direto. A marcada `destructive` só executa com `confirmed: true`, enviado depois que o usuário viu o efeito (`dryRun: true`) e aprovou.
+Executa uma ação. **Executa direto por padrão**: a **não destrutiva** roda na hora. A marcada `destructive` só executa com `confirmed: true`, enviado depois que o usuário viu o efeito (`dryRun: true`) e aprovou.
 
 `actionName`
 
@@ -197,17 +197,149 @@ default **true**: simula e devolve o `previewId`.
 
 obrigatório com `dry_run:false`; uso único, 10 minutos, mesmo conteúdo.
 
+### `holdprint_add_item`escrita
+
+Coloca itens no orçamento a partir de um produto, inclusive brinde de catálogo, e calcula o preço como a tela. O preço de brinde sai da tabela de Markup (Brindes), sem créditos de IA. Em item de brinde (`gift`), nome de fornecedor é recusado em nome/descrição.
+
+`budgetId`
+
+orçamento.
+
+`items`opcional
+
+até 6 itens por chamada.
+
+`productPublicId`opcional
+
+produto (um item só); em brinde é obrigatório: o produto de catálogo que o holdprint\_gift\_search devolve.
+
+`name?, description`opcional
+
+como o cliente lê (em brinde, sem citar fornecedor).
+
+`price`opcional
+
+preço fechado do item; sem ele, vale o método de preço da conta.
+
+`gift`opcional
+
+brinde: `{supplierSlug, ref, variants, personalizations}` (de holdprint\_gift\_search), junto com o `productPublicId` do item.
+
+`costs`opcional
+
+custos informados direto, sem IA: `supplierCost`, `supplierCode`, `supplierName`, `laborLines`, `materialLines`. Em brinde, só `supplierCost`.
+
+`quantity?, measures?, aiPrompt`opcional
+
+quantidade, medidas e descrição para produto IA.
+
+### `holdprint_gift_search`leitura
+
+Busca brindes no catálogo dos fornecedores integrados: estoque por cor (com data da sincronização), faixa de custo para a quantidade, imagens e técnicas de personalização. Devolve o `productPublicId`, o `supplierSlug` e a `ref` que o item de brinde usa. O nome do fornecedor é de uso interno.
+
+`query? / code`opcional
+
+texto livre ou código do fornecedor.
+
+`supplier`opcional
+
+slug para restringir.
+
+`quantity`opcional
+
+traz a faixa de custo dessa quantidade.
+
+`color?, limit`opcional
+
+filtro de cor e número de produtos.
+
+### `holdprint_upload_file`escrita
+
+Envia um arquivo e anexa a um orçamento, à imagem de um item ou a um job. Aceita só imagem (png, jpeg, webp, gif) e PDF, até 15 MiB.
+
+`fileName, contentType`opcional
+
+nome com extensão e tipo MIME.
+
+`base64? / url`opcional
+
+exatamente um; a URL deve ser https pública.
+
+`attachTo`
+
+`{budgetId}`, `{budgetId, itemPublicIdentification}` ou `{jobId}`.
+
+### `holdprint_create_quote`escrita · prévia
+
+Monta a cotação inteira: cliente, orçamento, itens, anexos e tarefa. **Roda em prévia por padrão**; com `dryRun:false` executa em ordem e para no primeiro erro, sem apagar nada. Até 12 itens por chamada; repetir a mesma chamada não duplica. Nome de fornecedor é recusado em nome/descrição dos itens.
+
+`customer`
+
+id, CNPJ/CPF ou nome; contato obrigatório para cliente novo ou sem contato.
+
+`budget`
+
+título, funil, etapa, empresa…
+
+`items`
+
+até 12; mesma especificação do add\_item.
+
+`attachments?, task?, extraProposal`opcional
+
+anexos, tarefa e proposta extra.
+
+`dryRun`opcional
+
+default **true**.
+
+### `holdprint_budget_link`escrita
+
+Gera o link público do orçamento para enviar ao cliente. Idempotente.
+
+`budgetId`
+
+orçamento.
+
+### `holdprint_budget_approvals`leitura
+
+Lista orçamentos que o cliente aprovou pelo link público. Aprovar pelo link **não ganha** o orçamento.
+
+`since`
+
+data/hora ISO inicial (obrigatória).
+
+`until`opcional
+
+data/hora ISO final.
+
+`limit`opcional
+
+padrão 50, máx. 200.
+
 ### `outras tools`leitura e escrita
 
-`holdprint_whoami`, `holdprint_job_slim`, `holdprint_checkup`, `holdprint_breakeven`, `holdprint_lookup_cnpj` e `holdprint_lookup_cep` (leitura); `holdprint_budget_link`, `holdprint_add_item`, `holdprint_stock_movement`, `holdprint_stock_transfer` e `holdprint_set_feedstock_price` (escrita não destrutiva). Toda tool traz as anotações MCP `readOnlyHint` e `destructiveHint`, que os clientes usam para pedir confirmação.
+`holdprint_whoami`, `holdprint_job_slim`, `holdprint_checkup`, `holdprint_breakeven`, `holdprint_lookup_cnpj` e `holdprint_lookup_cep` (leitura); `holdprint_stock_movement`, `holdprint_stock_transfer` e `holdprint_set_feedstock_price` (escrita não destrutiva). Toda tool traz as anotações MCP `readOnlyHint` e `destructiveHint`, que os clientes usam para pedir confirmação.
 
 ### `holdprint_examples`leitura
 
 Retorna jornadas comuns com os `args` já modelados — use antes de montar do zero.
 
+## Orçamento de brinde
+
+Do catálogo do fornecedor ao link do cliente:
+
+1.  `holdprint_gift_search` acha o brinde e devolve `productPublicId`, `supplierSlug` e `ref`.
+2.  A ação `create-budget` cria o orçamento (executa direto). Cliente sem contato: a ação `manage-contacts-2` inclui o contato antes, sempre com `contactType` explícito (1 ou 99).
+3.  `holdprint_add_item` com `productPublicId` e `gift`: o preço vem da tabela de Markup (Brindes).
+4.  `holdprint_upload_file` anexa a arte ao orçamento ou à imagem do item.
+5.  `holdprint_budget_link` gera o link para o cliente; `holdprint_budget_approvals` mostra quem aprovou por ele.
+
+Atalho: `holdprint_create_quote` faz tudo numa chamada, com prévia por padrão. O nome do fornecedor é de uso interno e o servidor o recusa no nome e na descrição dos itens de brinde.
+
 > **Ação destrutiva exige confirmação**
 > 
-> Apagar, liquidar, estornar e emitir ou cancelar nota passam por duas etapas: a IA simula e mostra o efeito, e só executa com `confirmed: true` depois que você aprova. Se o servidor tiver o fluxo de prévia habilitado, a prévia devolve um código de uso único (10 minutos) e só ele executa. Importações em lote simulam por padrão e só gravam com o código da simulação. Ação não destrutiva executa direto.
+> Apagar, liquidar, estornar e emitir ou cancelar nota passam por duas etapas: a IA simula e mostra o efeito, e só executa com `confirmed: true` depois que você aprova. Se o servidor tiver o fluxo de prévia habilitado, a prévia devolve um código de uso único (10 minutos) e só ele executa. Importações em lote simulam por padrão e só gravam com o código da simulação. Ação não destrutiva executa direto, e a cotação completa (`holdprint_create_quote`) mostra a prévia antes de criar.
 
 ---
 Fonte: https://docs.holdworks.ai/conectar-ia/tools-do-mcp/

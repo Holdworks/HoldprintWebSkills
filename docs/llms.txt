@@ -15,7 +15,7 @@
 - [Conectar IA · claude.ai e ChatGPT](https://docs.holdworks.ai/conectar-ia/claude-ai-e-chatgpt.md): Conector personalizado no claude.ai e no ChatGPT apontando para o MCP do Holdprint.
 - [Conectar IA · Instalar as skills](https://docs.holdworks.ai/conectar-ia/skills.md): Instalar as skills oficiais do Holdprint em Claude Code, Codex, Cursor, Gemini CLI e Copilot.
 - [Conectar IA · Como usar](https://docs.holdworks.ai/conectar-ia/como-usar.md): Perguntas que funcionam de imediato depois de conectar a IA.
-- [Conectar IA · Tools do MCP](https://docs.holdworks.ai/conectar-ia/tools-do-mcp.md): Referência das 28 tools do MCP do Holdprint, de leitura e de escrita, com parâmetros.
+- [Conectar IA · Tools do MCP](https://docs.holdworks.ai/conectar-ia/tools-do-mcp.md): Referência das tools do MCP do Holdprint, de leitura e de escrita (inclusive brindes e cotação), com parâmetros.
 - [Conectar IA · Skills e domínio](https://docs.holdworks.ai/conectar-ia/dominio.md): Regras do domínio do Holdprint que a IA erraria sozinha: custo do orçamento, campos dinâmicos, enums.
 
 ## API

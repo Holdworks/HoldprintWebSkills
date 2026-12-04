@@ -7,7 +7,7 @@ Conecte Claude, ChatGPT, Cursor, Gemini ou Copilot ao Holdprint e peça relatór
 |  | MCP hospedado |
 | --- | --- |
 | **Como entra** | Login pelo navegador (OAuth), com o seu e-mail e senha do Holdprint |
-| **O que a IA faz** | Usa 28 tools prontas para ler e operar o ERP; o que grava passa antes por uma prévia |
+| **O que a IA faz** | Usa tools prontas para ler, operar e orçar no ERP; ação destrutiva só roda com a sua confirmação, depois de uma prévia |
 | **Para quem** | Qualquer pessoa da gráfica |
 | **Onde funciona** | Claude Code, claude.ai, ChatGPT, Cursor, Codex e outras IAs com MCP |
 

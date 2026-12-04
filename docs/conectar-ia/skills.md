@@ -21,7 +21,7 @@ As skills ensinam a LLM a entender o domínio do Holdprint: onde fica o custo (C
 
 ## O que vem instalado
 
-`holdprint-mcp`Operar o ERP pelo MCP (as 28 tools).
+`holdprint-mcp`Operar o ERP pelo MCP (as tools `holdprint_*`).
 
 > **Reinicie o harness**
 > 

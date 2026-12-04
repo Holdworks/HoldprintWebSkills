@@ -36,7 +36,7 @@ Mostra o passo-a-passo para conectar ao MCP hospedado (você loga com seu e-mail
 
 | Skill | Público | Conteúdo |
 |---|---|---|
-| `holdprint-mcp` | Clientes que usam o MCP | As 28 tools `holdprint_*`, fluxo `discover → describe → query/aggregate`, ações destrutivas e lotes com prévia + execução, anexo de HTML ao orçamento |
+| `holdprint-mcp` | Clientes que usam o MCP | As tools `holdprint_*` (leitura, escrita, brindes e cotação), fluxo `discover → describe → query/aggregate`, ações (execução direta; destrutivas e lotes com prévia + confirmação), anexo de HTML ao orçamento |
 | `holdprint-cli` | Quem opera a conta pelo terminal ou Claude Code | `whoami`, `api` (/v1), `query` (consulta genérica), `actions list/describe/run`, aprovação humana (nunca contornar), erros 85 e 88–96, paginação e conta de treino (rascunho da fatia 12) |
 | `holdprint-mongo` | Clientes com string read-only | Collections, soft-delete, Budget↔CostMemento, Block/BlockContent, `custom_fields`/`fields_values`, FieldResolver |
 | `holdprint-plugins` | Quem cria plugins com o Claude Code | Fluxo `holdprint plugin create/dev/deploy`, SDK `Holdprint.connect()`, manifesto, catálogo de escopos, API `/v1`, erros comuns e checklist pós-deploy (rascunho da fatia 1) |

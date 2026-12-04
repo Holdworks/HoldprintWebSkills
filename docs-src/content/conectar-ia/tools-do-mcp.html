@@ -1,9 +1,9 @@
 <!-- legacy-id: tools -->
 <h2>Tools do MCP</h2>
-      <p class="section-sub">28 tools — a LLM as compõe para qualquer pergunta. Você não precisa decorá-las; esta referência é para conferência. As de leitura não alteram nada; as de escrita seguem a regra de confirmação abaixo.</p>
+      <p class="section-sub">Tools <code class="inline">holdprint_*</code> — a LLM as compõe para qualquer pergunta. Você não precisa decorá-las; esta referência é para conferência. As de leitura não alteram nada; as de escrita seguem a regra de confirmação abaixo.</p>
 
       <h3>Fluxo canônico</h3>
-      <p>Não chute nomes de entidade ou campo. Sempre: <code class="inline">discover</code> → <code class="inline">describe</code> → <code class="inline">query</code> / <code class="inline">count</code> / <code class="inline">aggregate</code>. Para valores em R$ que somam sub-documentos, use <code class="inline">report</code>. Para escrever, <code class="inline">discover_actions</code> → <code class="inline">action</code> (dry-run primeiro).</p>
+      <p>Não chute nomes de entidade ou campo. Sempre: <code class="inline">discover</code> → <code class="inline">describe</code> → <code class="inline">query</code> / <code class="inline">count</code> / <code class="inline">aggregate</code>. Para valores em R$ que somam sub-documentos, use <code class="inline">report</code>. Para escrever, <code class="inline">discover_actions</code> → <code class="inline">action</code> (executa direto; ação destrutiva pede prévia e confirmação).</p>
 
       <div class="ref">
         <div class="ref-head"><code>holdprint_discover</code><span class="ref-tag">leitura</span></div>
@@ -29,7 +29,7 @@
             <div class="param"><code>sort?</code><span><code class="inline">'-campo'</code> (desc), <code class="inline">'campo'</code> (asc), <code class="inline">['-a','b']</code> ou <code class="inline">{campo:-1}</code>.</span></div>
             <div class="param"><code>limit?</code><span>1–500 (default 50).</span></div>
             <div class="param"><code>skip?</code><span>paginação.</span></div>
-            <div class="param"><code>search?</code><span>busca textual livre.</span></div>
+            <div class="param"><code>search?</code><span>busca de cadastros, só em clientes/fornecedores (<code class="inline">Entity</code>): parte do nome, CPF/CNPJ, e-mail ou telefone. CPF só com dígito verificador válido; senão o número é tratado como telefone. Em outras coleções dá erro: use <code class="inline">where</code>.</span></div>
           </div>
           <div class="code" data-copy>
             <div class="code-head"><span class="code-dot"></span><span class="code-dot"></span><span class="code-dot"></span><span class="code-label">exemplo</span></div>
@@ -91,7 +91,7 @@
 
       <div class="ref">
         <div class="ref-head"><code>holdprint_action</code><span class="ref-tag">escrita</span></div>
-        <div class="ref-body"><p>Executa uma ação. A <strong>não destrutiva</strong> executa direto. A marcada <code class="inline">destructive</code> só executa com <code class="inline">confirmed: true</code>, enviado depois que o usuário viu o efeito (<code class="inline">dryRun: true</code>) e aprovou.</p>
+        <div class="ref-body"><p>Executa uma ação. <strong>Executa direto por padrão</strong>: a <strong>não destrutiva</strong> roda na hora. A marcada <code class="inline">destructive</code> só executa com <code class="inline">confirmed: true</code>, enviado depois que o usuário viu o efeito (<code class="inline">dryRun: true</code>) e aprovou.</p>
           <div class="params">
             <div class="param"><code>actionName</code><span>de discover_actions.</span></div>
             <div class="param"><code>args?</code><span>path params + corpo.</span></div>
@@ -144,8 +144,80 @@
       </div>
 
       <div class="ref">
+        <div class="ref-head"><code>holdprint_add_item</code><span class="ref-tag">escrita</span></div>
+        <div class="ref-body"><p>Coloca itens no orçamento a partir de um produto, inclusive brinde de catálogo, e calcula o preço como a tela. O preço de brinde sai da tabela de Markup (Brindes), sem créditos de IA. Em item de brinde (<code class="inline">gift</code>), nome de fornecedor é recusado em nome/descrição.</p>
+          <div class="params">
+            <div class="param"><code>budgetId</code><span>orçamento.</span></div>
+            <div class="param"><code>items?</code><span>até 6 itens por chamada.</span></div>
+            <div class="param"><code>productPublicId?</code><span>produto (um item só); em brinde é obrigatório: o produto de catálogo que o holdprint_gift_search devolve.</span></div>
+            <div class="param"><code>name?, description?</code><span>como o cliente lê (em brinde, sem citar fornecedor).</span></div>
+            <div class="param"><code>price?</code><span>preço fechado do item; sem ele, vale o método de preço da conta.</span></div>
+            <div class="param"><code>gift?</code><span>brinde: <code class="inline">{supplierSlug, ref, variants, personalizations}</code> (de holdprint_gift_search), junto com o <code class="inline">productPublicId</code> do item.</span></div>
+            <div class="param"><code>costs?</code><span>custos informados direto, sem IA: <code class="inline">supplierCost</code>, <code class="inline">supplierCode</code>, <code class="inline">supplierName</code>, <code class="inline">laborLines</code>, <code class="inline">materialLines</code>. Em brinde, só <code class="inline">supplierCost</code>.</span></div>
+            <div class="param"><code>quantity?, measures?, aiPrompt?</code><span>quantidade, medidas e descrição para produto IA.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref">
+        <div class="ref-head"><code>holdprint_gift_search</code><span class="ref-tag">leitura</span></div>
+        <div class="ref-body"><p>Busca brindes no catálogo dos fornecedores integrados: estoque por cor (com data da sincronização), faixa de custo para a quantidade, imagens e técnicas de personalização. Devolve o <code class="inline">productPublicId</code>, o <code class="inline">supplierSlug</code> e a <code class="inline">ref</code> que o item de brinde usa. O nome do fornecedor é de uso interno.</p>
+          <div class="params">
+            <div class="param"><code>query? / code?</code><span>texto livre ou código do fornecedor.</span></div>
+            <div class="param"><code>supplier?</code><span>slug para restringir.</span></div>
+            <div class="param"><code>quantity?</code><span>traz a faixa de custo dessa quantidade.</span></div>
+            <div class="param"><code>color?, limit?</code><span>filtro de cor e número de produtos.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref">
+        <div class="ref-head"><code>holdprint_upload_file</code><span class="ref-tag">escrita</span></div>
+        <div class="ref-body"><p>Envia um arquivo e anexa a um orçamento, à imagem de um item ou a um job. Aceita só imagem (png, jpeg, webp, gif) e PDF, até 15 MiB.</p>
+          <div class="params">
+            <div class="param"><code>fileName, contentType?</code><span>nome com extensão e tipo MIME.</span></div>
+            <div class="param"><code>base64? / url?</code><span>exatamente um; a URL deve ser https pública.</span></div>
+            <div class="param"><code>attachTo</code><span><code class="inline">{budgetId}</code>, <code class="inline">{budgetId, itemPublicIdentification}</code> ou <code class="inline">{jobId}</code>.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref">
+        <div class="ref-head"><code>holdprint_create_quote</code><span class="ref-tag">escrita · prévia</span></div>
+        <div class="ref-body"><p>Monta a cotação inteira: cliente, orçamento, itens, anexos e tarefa. <strong>Roda em prévia por padrão</strong>; com <code class="inline">dryRun:false</code> executa em ordem e para no primeiro erro, sem apagar nada. Até 12 itens por chamada; repetir a mesma chamada não duplica. Nome de fornecedor é recusado em nome/descrição dos itens.</p>
+          <div class="params">
+            <div class="param"><code>customer</code><span>id, CNPJ/CPF ou nome; contato obrigatório para cliente novo ou sem contato.</span></div>
+            <div class="param"><code>budget</code><span>título, funil, etapa, empresa…</span></div>
+            <div class="param"><code>items</code><span>até 12; mesma especificação do add_item.</span></div>
+            <div class="param"><code>attachments?, task?, extraProposal?</code><span>anexos, tarefa e proposta extra.</span></div>
+            <div class="param"><code>dryRun?</code><span>default <strong>true</strong>.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref">
+        <div class="ref-head"><code>holdprint_budget_link</code><span class="ref-tag">escrita</span></div>
+        <div class="ref-body"><p>Gera o link público do orçamento para enviar ao cliente. Idempotente.</p>
+          <div class="params">
+            <div class="param"><code>budgetId</code><span>orçamento.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref">
+        <div class="ref-head"><code>holdprint_budget_approvals</code><span class="ref-tag">leitura</span></div>
+        <div class="ref-body"><p>Lista orçamentos que o cliente aprovou pelo link público. Aprovar pelo link <strong>não ganha</strong> o orçamento.</p>
+          <div class="params">
+            <div class="param"><code>since</code><span>data/hora ISO inicial (obrigatória).</span></div>
+            <div class="param"><code>until?</code><span>data/hora ISO final.</span></div>
+            <div class="param"><code>limit?</code><span>padrão 50, máx. 200.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref">
         <div class="ref-head"><code>outras tools</code><span class="ref-tag">leitura e escrita</span></div>
-        <div class="ref-body"><p><code class="inline">holdprint_whoami</code>, <code class="inline">holdprint_job_slim</code>, <code class="inline">holdprint_checkup</code>, <code class="inline">holdprint_breakeven</code>, <code class="inline">holdprint_lookup_cnpj</code> e <code class="inline">holdprint_lookup_cep</code> (leitura); <code class="inline">holdprint_budget_link</code>, <code class="inline">holdprint_add_item</code>, <code class="inline">holdprint_stock_movement</code>, <code class="inline">holdprint_stock_transfer</code> e <code class="inline">holdprint_set_feedstock_price</code> (escrita não destrutiva). Toda tool traz as anotações MCP <code class="inline">readOnlyHint</code> e <code class="inline">destructiveHint</code>, que os clientes usam para pedir confirmação.</p></div>
+        <div class="ref-body"><p><code class="inline">holdprint_whoami</code>, <code class="inline">holdprint_job_slim</code>, <code class="inline">holdprint_checkup</code>, <code class="inline">holdprint_breakeven</code>, <code class="inline">holdprint_lookup_cnpj</code> e <code class="inline">holdprint_lookup_cep</code> (leitura); <code class="inline">holdprint_stock_movement</code>, <code class="inline">holdprint_stock_transfer</code> e <code class="inline">holdprint_set_feedstock_price</code> (escrita não destrutiva). Toda tool traz as anotações MCP <code class="inline">readOnlyHint</code> e <code class="inline">destructiveHint</code>, que os clientes usam para pedir confirmação.</p></div>
       </div>
 
       <div class="ref">
@@ -153,7 +225,18 @@
         <div class="ref-body"><p>Retorna jornadas comuns com os <code class="inline">args</code> já modelados — use antes de montar do zero.</p></div>
       </div>
 
+      <h3>Orçamento de brinde</h3>
+      <p>Do catálogo do fornecedor ao link do cliente:</p>
+      <ol>
+        <li><code class="inline">holdprint_gift_search</code> acha o brinde e devolve <code class="inline">productPublicId</code>, <code class="inline">supplierSlug</code> e <code class="inline">ref</code>.</li>
+        <li>A ação <code class="inline">create-budget</code> cria o orçamento (executa direto). Cliente sem contato: a ação <code class="inline">manage-contacts-2</code> inclui o contato antes, sempre com <code class="inline">contactType</code> explícito (1 ou 99).</li>
+        <li><code class="inline">holdprint_add_item</code> com <code class="inline">productPublicId</code> e <code class="inline">gift</code>: o preço vem da tabela de Markup (Brindes).</li>
+        <li><code class="inline">holdprint_upload_file</code> anexa a arte ao orçamento ou à imagem do item.</li>
+        <li><code class="inline">holdprint_budget_link</code> gera o link para o cliente; <code class="inline">holdprint_budget_approvals</code> mostra quem aprovou por ele.</li>
+      </ol>
+      <p>Atalho: <code class="inline">holdprint_create_quote</code> faz tudo numa chamada, com prévia por padrão. O nome do fornecedor é de uso interno e o servidor o recusa no nome e na descrição dos itens de brinde.</p>
+
       <div class="callout info">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
-        <div><p class="ct-title">Ação destrutiva exige confirmação</p><p>Apagar, liquidar, estornar e emitir ou cancelar nota passam por duas etapas: a IA simula e mostra o efeito, e só executa com <code class="inline">confirmed: true</code> depois que você aprova. Se o servidor tiver o fluxo de prévia habilitado, a prévia devolve um código de uso único (10 minutos) e só ele executa. Importações em lote simulam por padrão e só gravam com o código da simulação. Ação não destrutiva executa direto.</p></div>
+        <div><p class="ct-title">Ação destrutiva exige confirmação</p><p>Apagar, liquidar, estornar e emitir ou cancelar nota passam por duas etapas: a IA simula e mostra o efeito, e só executa com <code class="inline">confirmed: true</code> depois que você aprova. Se o servidor tiver o fluxo de prévia habilitado, a prévia devolve um código de uso único (10 minutos) e só ele executa. Importações em lote simulam por padrão e só gravam com o código da simulação. Ação não destrutiva executa direto, e a cotação completa (<code class="inline">holdprint_create_quote</code>) mostra a prévia antes de criar.</p></div>
       </div>

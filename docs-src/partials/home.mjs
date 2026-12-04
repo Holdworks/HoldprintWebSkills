@@ -5,7 +5,7 @@ const paths = [
     icon: 'bot',
     title: 'Conectar a sua IA',
     href: '/conectar-ia/',
-    text: 'Pergunte ao Holdprint em português pelo Claude, ChatGPT, Cursor ou Codex. O login é pelo navegador e a IA recebe 28 ferramentas para ler e operar a conta, com prévia antes de gravar.',
+    text: 'Pergunte ao Holdprint em português pelo Claude, ChatGPT, Cursor ou Codex. O login é pelo navegador e a IA recebe ferramentas para ler, operar e orçar na conta, com confirmação antes de ações destrutivas.',
     links: [
       ['Claude Code', '/conectar-ia/claude-code/'],
       ['claude.ai e ChatGPT', '/conectar-ia/claude-ai-e-chatgpt/'],

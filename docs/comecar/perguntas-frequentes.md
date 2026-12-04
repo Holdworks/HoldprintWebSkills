@@ -6,7 +6,7 @@ Não. Você conversa em português com a LLM; ela usa as tools do MCP para respo
 
 É seguro? A IA pode alterar meus dados?
 
-Pelo MCP, ações que alteram dados rodam primeiro em prévia (dry-run) e exigem confirmação. Você continua no controle.
+Pelo MCP, ações destrutivas (como estornar ou cancelar NF-e) só rodam com sua confirmação, depois de uma prévia, e a cotação completa mostra a prévia antes de criar. Você continua no controle.
 
 As skills funcionam em quais ferramentas?
 

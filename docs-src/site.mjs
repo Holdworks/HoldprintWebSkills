@@ -124,7 +124,7 @@ export const areas = [
         route: '/conectar-ia/tools-do-mcp/',
         source: 'conectar-ia/tools-do-mcp.html',
         nav: 'Tools do MCP',
-        description: 'Referência das 28 tools do MCP do Holdprint, de leitura e de escrita, com parâmetros.',
+        description: 'Referência das tools do MCP do Holdprint, de leitura e de escrita (inclusive brindes e cotação), com parâmetros.',
       },
       {
         route: '/conectar-ia/dominio/',

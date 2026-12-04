@@ -9,7 +9,7 @@ Depois me diga o que dá para fazer com a minha conta.
 
 ## [Conectar a sua IA](https://docs.holdworks.ai/conectar-ia.md)
 
-Pergunte ao Holdprint em português pelo Claude, ChatGPT, Cursor ou Codex. O login é pelo navegador e a IA recebe 28 ferramentas para ler e operar a conta, com prévia antes de gravar.
+Pergunte ao Holdprint em português pelo Claude, ChatGPT, Cursor ou Codex. O login é pelo navegador e a IA recebe ferramentas para ler, operar e orçar na conta, com confirmação antes de ações destrutivas.
 
 -   [Claude Code](https://docs.holdworks.ai/conectar-ia/claude-code.md)
 -   [claude.ai e ChatGPT](https://docs.holdworks.ai/conectar-ia/claude-ai-e-chatgpt.md)

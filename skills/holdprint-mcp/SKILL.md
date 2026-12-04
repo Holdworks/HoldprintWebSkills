@@ -7,7 +7,7 @@ description: Use when working with a Holdprint ERP through the hosted Holdprint 
 
 ## O que é
 
-O MCP da Holdprint expõe **28 tools** (`holdprint_*`), a maioria genérica. Você fala uma linguagem
+O MCP da Holdprint expõe tools `holdprint_*` de leitura, escrita e ações, a maioria genérica. Você fala uma linguagem
 simples; o servidor traduz para o formato interno da API, converte enums (ex.: `state 'Open' → 1`)
 e **injeta `deleted: false` automaticamente** (não traz registros excluídos a menos que você peça).
 
@@ -23,7 +23,7 @@ Sempre siga este fluxo — não adivinhe nomes de entidade ou de campo:
 
 Para tarefas comuns, antes de montar do zero: `holdprint_examples` (jornadas prontas).
 
-## As 28 tools
+## As tools
 
 **Leitura** (não alteram nada):
 
@@ -41,6 +41,8 @@ Para tarefas comuns, antes de montar do zero: `holdprint_examples` (jornadas pro
 | `holdprint_checkup` | Raio-X gerencial mês a mês (KPIs do dono) |
 | `holdprint_breakeven` | Ponto de equilíbrio consolidado mês a mês |
 | `holdprint_discover_actions` | Descobrir ações não-CRUD (ganhar orçamento, emitir NFe…), parâmetros e se são `destructive` |
+| `holdprint_gift_search` | Buscar brindes nos fornecedores integrados (estoque por cor, faixa de custo, personalizações) |
+| `holdprint_budget_approvals` | Listar orçamentos aprovados pelo cliente no link público desde uma data |
 | `holdprint_action_preview` | Só com o fluxo de prévia habilitado no servidor (`HOLDPRINT_PREVIEW_FLOW`): mostra o efeito e devolve o `previewId` (não executa) |
 | `holdprint_lookup_cnpj`, `holdprint_lookup_cep` | Dados públicos de CNPJ/CEP (fonte externa) |
 | `holdprint_examples` | Exemplos prontos de jornadas comuns |
@@ -49,15 +51,17 @@ Para tarefas comuns, antes de montar do zero: `holdprint_examples` (jornadas pro
 
 | Tool | Quando usar |
 |---|---|
-| `holdprint_action` | Executar uma ação. Não destrutiva: direto. `destructive`: só com `confirmed: true`, depois da aprovação do usuário |
+| `holdprint_action` | Executar uma ação. **Executa direto** (`dryRun` é false por padrão). `destructive`: só com `confirmed: true`, depois da aprovação do usuário |
 | `holdprint_action_execute` | Só com o fluxo de prévia habilitado: executa uma ação destrutiva a partir do `previewId` |
 | `holdprint_attach_document` | Anexar um HTML (ex.: proposta) a um orçamento |
 | `holdprint_import` | Importar clientes/fornecedores em lote (prévia obrigatória) |
 | `holdprint_import_financials` | Importar contas a receber/pagar em lote (prévia obrigatória) |
 | `holdprint_import_stock` | Importar movimentações de estoque em lote (prévia obrigatória) |
 | `holdprint_import_feedstock` | Importar matérias-primas em lote (prévia obrigatória) |
-| `holdprint_budget_link` | Gerar o link público de um orçamento |
-| `holdprint_add_item` | Adicionar um item com medidas a um orçamento e calcular |
+| `holdprint_budget_link` | Gerar o link público do orçamento para enviar ao cliente |
+| `holdprint_add_item` | Pôr item no orçamento a partir de um produto (com medidas), inclusive brinde de catálogo (`gift`) e custos informados (`costs`), e calcular |
+| `holdprint_upload_file` | Enviar arquivo (imagem ou PDF, em base64 ou URL https) e anexar a orçamento, imagem de item ou job |
+| `holdprint_create_quote` | Montar a cotação inteira de uma vez (cliente, orçamento, itens, anexos, tarefa). **Prévia por padrão** |
 | `holdprint_stock_movement`, `holdprint_stock_transfer`, `holdprint_set_feedstock_price` | Movimentar, transferir estoque e definir preço de matéria-prima |
 
 Toda tool traz anotações MCP (`readOnlyHint`, `destructiveHint`) no `tools/list`; o cliente
@@ -65,6 +69,20 @@ Toda tool traz anotações MCP (`readOnlyHint`, `destructiveHint`) no `tools/lis
 
 Parâmetros detalhados de cada tool: ver `tools-reference.md`.
 Receitas completas (relatórios, custo de orçamento, etc.): ver `journeys.md`.
+
+## Orçamento de brinde
+
+Jornada resumida (detalhes em `journeys.md`):
+
+1. `holdprint_gift_search` — acha o brinde (cores, estoque, técnicas de personalização). Anote `productPublicId`, `supplierSlug` e `ref`.
+2. Criar o orçamento (ação `create-budget`; executa direto). Cliente sem contato: inclua o contato antes com a ação `manage-contacts-2` (`holdprint_discover_actions { query: "incluir contato em cliente" }`), sempre com `contactType` explícito (1 ou 99).
+3. `holdprint_add_item` com `productPublicId` e `gift` — o preço vem da tabela de Markup (Brindes) do servidor, sem créditos de IA. `price` fecha o preço.
+4. `holdprint_upload_file` — arte/imagem no orçamento ou na imagem do item.
+5. `holdprint_budget_link` — link para o cliente.
+
+Atalho: `holdprint_create_quote` faz tudo isso numa chamada (prévia por padrão; até 12 itens por chamada; repetir a mesma chamada não duplica). Para saber quem aprovou pelo link: `holdprint_budget_approvals` (aprovar pelo link não ganha o orçamento).
+
+**Nome de fornecedor é de uso interno:** o servidor recusa nome de fornecedor em `name`/`description` de item de brinde (`gift`) e em qualquer item do `holdprint_create_quote`. Nos demais itens não há trava, mas também não o escreva em texto que o cliente lê.
 
 ## Filtros (`where`) — formato
 
@@ -78,6 +96,7 @@ Receitas completas (relatórios, custo de orçamento, etc.): ver `journeys.md`.
 - Datas em `YYYY-MM-DD`. Enums em **inglês** (`Open`, `Won`, `Lost`, `Approved`…), nunca em pt-BR nem números.
 - `fields`: liste os campos que quer de volta (default traz o mínimo).
 - `sort`: `'-campo'` (desc) ou `'campo'` (asc).
+- `search` (texto livre) só funciona em clientes/fornecedores (`Entity`): parte do nome, CPF/CNPJ, e-mail ou telefone (CPF só com dígito verificador válido; senão é tratado como telefone). Em outras coleções dá erro explícito: use `where`.
 
 ## Soft-delete e "somente ativos"
 
@@ -87,8 +106,9 @@ Receitas completas (relatórios, custo de orçamento, etc.): ver `journeys.md`.
 
 ## Ações: direto, ou confirmadas quando destrutivas
 
-- Ação **não destrutiva** (`destructive: false` em `holdprint_discover_actions`): `holdprint_action` executa **direto**.
-  `dryRun: true` (atenção: `dryRun`, camelCase) só se você quiser simular.
+- `holdprint_action` executa **direto**: `dryRun` é `false` por padrão. Antes de uma ação que grava, diga ao usuário o que vai fazer.
+- Ação **não destrutiva** (`destructive: false` em `holdprint_discover_actions`): executa na hora.
+  `dryRun: true` (atenção: `dryRun`, camelCase) só se você quiser simular ou conferir o corpo.
 - Ação **destrutiva** (`destructive: true`: apagar, liquidar, estornar, mover dinheiro, emitir/cancelar NF-e):
   sem `confirmed: true`, `holdprint_action` **não executa**. O caminho é:
   1. `holdprint_action { actionName, args, dryRun: true }` — simula e mostra o efeito, sem executar.
@@ -101,6 +121,7 @@ Receitas completas (relatórios, custo de orçamento, etc.): ver `journeys.md`.
 - **Importações em lote** (`holdprint_import*`): `dry_run` é true por padrão e devolve um `previewId`. Para gravar,
   envie `dry_run: false` **com o `previewId` da simulação do mesmo conteúdo** (mesmas linhas, mapeamento e opções).
   Sem `previewId`, ou com conteúdo alterado, nada é criado.
+- **`holdprint_create_quote` é a exceção:** prévia por padrão (`dryRun: true`); `dryRun: false` executa.
 
 ## Anexar um documento HTML a um orçamento
 
@@ -143,5 +164,6 @@ refresh do Hold Identity, cifrado). As tools respondem com os dados e a visibili
 | Somar valor em R$ com `aggregate` e vir errado | Valores moram em sub-docs → use `holdprint_report` |
 | Executar ação destrutiva sem mostrar o efeito, ou mandar `confirmed: true` sem a aprovação do usuário | `dryRun: true` → mostre o efeito e espere a aprovação → `confirmed: true` (com o fluxo de prévia habilitado: `holdprint_action_preview` → `holdprint_action_execute`) |
 | Gravar um lote com `dry_run: false` sem `previewId` | Rode a simulação primeiro e reenvie o mesmo conteúdo com o `previewId` dela |
+| Esperar prévia de `holdprint_action` | Ela executa direto; passe `dryRun: true` para só ver o que seria enviado |
 | Mandar `dry_run` em `holdprint_action` | O parâmetro dessa tool é `dryRun` (camelCase); os importadores é que usam `dry_run` |
 | Achar que "não tem dados" | Pode estar filtrando excluídos; tente `includeDeleted: true` para conferir |
