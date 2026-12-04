@@ -70,7 +70,7 @@ ${storeCode('prompt', 'Leia https://docs.holdworks.ai/llms.txt e me ajude a cone
 ${addresses.filter(([, , href]) => isPublished(href)).map(([label, value, href]) => `<tr><td><a href="${href}">${label}</a></td><td><code>${value}</code></td></tr>`).join('')}
 </tbody></table></div>
 <h2 id="precisa-de-ajuda">Precisa de ajuda</h2>
-<p>Comece pelas <a href="/comecar/perguntas-frequentes/">perguntas frequentes</a>. Para liberar o banco somente leitura ou tirar dúvidas da sua conta, fale com o suporte do Holdprint pelo próprio sistema.</p>`;
+<p>Comece pelas <a href="/comecar/perguntas-frequentes/">perguntas frequentes</a>. Para tirar dúvidas da sua conta, fale com o suporte do Holdprint pelo próprio sistema.</p>`;
 
   return {
     lede: pluginsOn

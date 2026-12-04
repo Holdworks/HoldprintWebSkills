@@ -2,14 +2,14 @@
 
 Conecte Claude, ChatGPT, Cursor, Gemini ou Copilot ao Holdprint e peça relatórios, análises e automações em português, sem depender de um programador.
 
-## Dois jeitos de conectar
+## Como a IA se conecta
 
-|  | MCP hospedado (recomendado) | Banco read-only |
-| --- | --- | --- |
-| **Como entra** | Login pelo navegador (OAuth), com o seu e-mail e senha do Holdprint | String de conexão MongoDB somente leitura, liberada pela equipe Holdprint |
-| **O que a IA faz** | Usa tools prontas para ler, operar e orçar no ERP; ação destrutiva só roda com a sua confirmação, depois de uma prévia | Consultas diretas no banco, só leitura |
-| **Para quem** | Qualquer pessoa da gráfica | Casos avançados que precisam de queries próprias |
-| **Onde funciona** | Claude Code, claude.ai, ChatGPT, Cursor, Codex e outras IAs com MCP | Qualquer IA ou ferramenta que fale com MongoDB |
+|  | MCP hospedado |
+| --- | --- |
+| **Como entra** | Login pelo navegador (OAuth), com o seu e-mail e senha do Holdprint |
+| **O que a IA faz** | Usa tools prontas para ler, operar e orçar no ERP; ação destrutiva só roda com a sua confirmação, depois de uma prévia |
+| **Para quem** | Qualquer pessoa da gráfica |
+| **Onde funciona** | Claude Code, claude.ai, ChatGPT, Cursor, Codex e outras IAs com MCP |
 
 ## Como fica no dia a dia
 

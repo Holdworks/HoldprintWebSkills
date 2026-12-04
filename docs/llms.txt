@@ -6,18 +6,17 @@
 
 - [Começar · Visão geral](https://docs.holdworks.ai/index.md): Os três caminhos para construir sobre o Holdprint: conectar a sua IA, usar a API e criar plugins.
 - [Começar · Início rápido](https://docs.holdworks.ai/comecar/inicio-rapido.md): Dois passos: instalar as skills e conectar a IA ao MCP do Holdprint.
-- [Começar · Perguntas frequentes](https://docs.holdworks.ai/comecar/perguntas-frequentes.md): Programação, segurança, MCP versus banco read-only e ferramentas compatíveis.
+- [Começar · Perguntas frequentes](https://docs.holdworks.ai/comecar/perguntas-frequentes.md): Programação, segurança e ferramentas compatíveis.
 
 ## Conectar IA
 
-- [Conectar IA · Visão geral](https://docs.holdworks.ai/conectar-ia.md): MCP hospedado com login pelo navegador ou banco somente leitura: qual usar e como funciona.
+- [Conectar IA · Visão geral](https://docs.holdworks.ai/conectar-ia.md): MCP hospedado com login pelo navegador: como funciona e por onde começar.
 - [Conectar IA · Claude Code](https://docs.holdworks.ai/conectar-ia/claude-code.md): Adicionar o servidor MCP do Holdprint no Claude Code, fazer login e verificar.
 - [Conectar IA · claude.ai e ChatGPT](https://docs.holdworks.ai/conectar-ia/claude-ai-e-chatgpt.md): Conector personalizado no claude.ai e no ChatGPT apontando para o MCP do Holdprint.
 - [Conectar IA · Instalar as skills](https://docs.holdworks.ai/conectar-ia/skills.md): Instalar as skills oficiais do Holdprint em Claude Code, Codex, Cursor, Gemini CLI e Copilot.
 - [Conectar IA · Como usar](https://docs.holdworks.ai/conectar-ia/como-usar.md): Perguntas que funcionam de imediato depois de conectar a IA.
 - [Conectar IA · Tools do MCP](https://docs.holdworks.ai/conectar-ia/tools-do-mcp.md): Referência das tools do MCP do Holdprint, de leitura e de escrita (inclusive brindes e cotação), com parâmetros.
 - [Conectar IA · Skills e domínio](https://docs.holdworks.ai/conectar-ia/dominio.md): Regras do domínio do Holdprint que a IA erraria sozinha: custo do orçamento, campos dinâmicos, enums.
-- [Conectar IA · Banco read-only](https://docs.holdworks.ai/conectar-ia/banco-read-only.md): Conexão MongoDB somente leitura para casos avançados, liberada sob demanda.
 
 ## API
 

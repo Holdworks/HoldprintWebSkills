@@ -23,8 +23,6 @@ As skills ensinam a LLM a entender o domínio do Holdprint: onde fica o custo (C
 
 `holdprint-mcp`Operar o ERP pelo MCP (as tools `holdprint_*`).
 
-`holdprint-mongo`Ler o ERP por conexão MongoDB read-only.
-
 > **Reinicie o harness**
 > 
 > Depois de instalar, reinicie a ferramenta (ou abra uma nova sessão) para ela carregar as skills.

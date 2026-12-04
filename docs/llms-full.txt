@@ -49,7 +49,7 @@ Esta documentação é escrita para uma IA executar. Cada página tem uma versã
 
 ## Precisa de ajuda
 
-Comece pelas [perguntas frequentes](https://docs.holdworks.ai/comecar/perguntas-frequentes.md). Para liberar o banco somente leitura ou tirar dúvidas da sua conta, fale com o suporte do Holdprint pelo próprio sistema.
+Comece pelas [perguntas frequentes](https://docs.holdworks.ai/comecar/perguntas-frequentes.md). Para tirar dúvidas da sua conta, fale com o suporte do Holdprint pelo próprio sistema.
 
 ---
 Fonte: https://docs.holdworks.ai/
@@ -91,15 +91,11 @@ Fonte: https://docs.holdworks.ai/comecar/inicio-rapido/
 
 Preciso saber programar?
 
-Não. Você conversa em português com a LLM; ela usa as tools do MCP (ou o banco read-only) para responder, gerar relatórios e montar integrações.
-
-Qual a diferença entre MCP e banco read-only?
-
-O MCP é o caminho recomendado: simples e seguro, com login por OAuth e tools prontas. O banco read-only é para casos avançados que precisam de queries diretas no MongoDB.
+Não. Você conversa em português com a LLM; ela usa as tools do MCP para responder, gerar relatórios e montar integrações.
 
 É seguro? A IA pode alterar meus dados?
 
-Pelo MCP, ações destrutivas (como estornar ou cancelar NF-e) só rodam com sua confirmação, depois de uma prévia, e a cotação completa mostra a prévia antes de criar. O acesso ao banco é somente leitura. Você continua no controle.
+Pelo MCP, ações destrutivas (como estornar ou cancelar NF-e) só rodam com sua confirmação, depois de uma prévia, e a cotação completa mostra a prévia antes de criar. Você continua no controle.
 
 As skills funcionam em quais ferramentas?
 
@@ -117,14 +113,14 @@ Fonte: https://docs.holdworks.ai/comecar/perguntas-frequentes/
 
 Conecte Claude, ChatGPT, Cursor, Gemini ou Copilot ao Holdprint e peça relatórios, análises e automações em português, sem depender de um programador.
 
-## Dois jeitos de conectar
+## Como a IA se conecta
 
-|  | MCP hospedado (recomendado) | Banco read-only |
-| --- | --- | --- |
-| **Como entra** | Login pelo navegador (OAuth), com o seu e-mail e senha do Holdprint | String de conexão MongoDB somente leitura, liberada pela equipe Holdprint |
-| **O que a IA faz** | Usa tools prontas para ler, operar e orçar no ERP; ação destrutiva só roda com a sua confirmação, depois de uma prévia | Consultas diretas no banco, só leitura |
-| **Para quem** | Qualquer pessoa da gráfica | Casos avançados que precisam de queries próprias |
-| **Onde funciona** | Claude Code, claude.ai, ChatGPT, Cursor, Codex e outras IAs com MCP | Qualquer IA ou ferramenta que fale com MongoDB |
+|  | MCP hospedado |
+| --- | --- |
+| **Como entra** | Login pelo navegador (OAuth), com o seu e-mail e senha do Holdprint |
+| **O que a IA faz** | Usa tools prontas para ler, operar e orçar no ERP; ação destrutiva só roda com a sua confirmação, depois de uma prévia |
+| **Para quem** | Qualquer pessoa da gráfica |
+| **Onde funciona** | Claude Code, claude.ai, ChatGPT, Cursor, Codex e outras IAs com MCP |
 
 ## Como fica no dia a dia
 
@@ -257,8 +253,6 @@ As skills ensinam a LLM a entender o domínio do Holdprint: onde fica o custo (C
 ## O que vem instalado
 
 `holdprint-mcp`Operar o ERP pelo MCP (as tools `holdprint_*`).
-
-`holdprint-mongo`Ler o ERP por conexão MongoDB read-only.
 
 > **Reinicie o harness**
 > 
@@ -649,7 +643,7 @@ Fonte: https://docs.holdworks.ai/conectar-ia/tools-do-mcp/
 
 # Skills & domínio do Holdprint
 
-As skills (`holdprint-mcp` e `holdprint-mongo`) ensinam a LLM as regras do domínio que ela erraria sozinha. O essencial:
+A skill `holdprint-mcp` ensina a LLM as regras do domínio que ela erraria sozinha. O essencial:
 
 ## O custo do orçamento NÃO está no Budget
 
@@ -665,31 +659,10 @@ No Mongo cru, enums são **inteiros** (`Budget.state`: 1=Open, 2=Lost, 3=Won) �
 
 > **Pelo MCP, você não lida com isso**
 > 
-> A skill `holdprint-mcp` + as tools já cuidam de enums, soft-delete e nomes. O detalhe acima importa para quem usa o **banco read-only** (skill `holdprint-mongo`).
+> A skill `holdprint-mcp` + as tools já cuidam de enums, soft-delete e nomes.
 
 ---
 Fonte: https://docs.holdworks.ai/conectar-ia/dominio/
-
-
-# Banco read-only (avançado)
-
-Para quem precisa de queries diretas no MongoDB. A connection string é liberada manualmente pela equipe — não é gerada sozinha.
-
-1.  **Solicite o acesso**
-    
-    Fale com o suporte Holdprint para receber uma string de conexão somente-leitura ao seu banco de produção.
-    
-2.  **Use a skill holdprint-mongo**
-    
-    Ela ensina a LLM a navegar o schema (orçamento ↔ custeio, campos dinâmicos, blocos) e a montar queries corretas.
-    
-
-> **Regras de ouro**
-> 
-> É somente leitura — nunca escreva. Filtre sempre `deleted: false` (a exclusão é lógica). Nunca compartilhe a string: ela dá acesso aos seus dados.
-
----
-Fonte: https://docs.holdworks.ai/conectar-ia/banco-read-only/
 
 
 # API do Holdprint
