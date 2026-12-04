@@ -49,7 +49,7 @@ Esta documentação é escrita para uma IA executar. Cada página tem uma versã
 
 ## Precisa de ajuda
 
-Comece pelas [perguntas frequentes](https://docs.holdworks.ai/comecar/perguntas-frequentes.md). Para liberar o banco somente leitura ou tirar dúvidas da sua conta, fale com o suporte do Holdprint pelo próprio sistema.
+Comece pelas [perguntas frequentes](https://docs.holdworks.ai/comecar/perguntas-frequentes.md). Para tirar dúvidas da sua conta, fale com o suporte do Holdprint pelo próprio sistema.
 
 ---
 Fonte: https://docs.holdworks.ai/

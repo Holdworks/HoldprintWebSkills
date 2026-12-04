@@ -6,7 +6,7 @@
   const legacy = {
     overview: '/conectar-ia/', quickstart: '/comecar/inicio-rapido/', 'install-cc': '/conectar-ia/claude-code/',
     'install-web': '/conectar-ia/claude-ai-e-chatgpt/', skills: '/conectar-ia/skills/', usar: '/conectar-ia/como-usar/',
-    tools: '/conectar-ia/tools-do-mcp/', domain: '/conectar-ia/dominio/', mongo: '/conectar-ia/banco-read-only/', mcp: '/conectar-ia/',
+    tools: '/conectar-ia/tools-do-mcp/', domain: '/conectar-ia/dominio/', mongo: '/conectar-ia/', mcp: '/conectar-ia/',
     'api-overview': '/api/', 'api-customers': '/api/clientes/', 'api-suppliers': '/api/fornecedores/', 'api-budgets': '/api/orcamentos/',
     'api-jobs': '/api/jobs/', 'api-expenses': '/api/contas-a-pagar/', 'api-incomes': '/api/contas-a-receber/',
     'api-financial-lookups': '/api/cadastros-financeiros/', faq: '/comecar/perguntas-frequentes/',
