@@ -523,11 +523,67 @@ brinde: `{supplierSlug, ref, variants, personalizations}` (de holdprint\_gift\_s
 
 `costs`opcional
 
-custos informados direto, sem IA: `supplierCost`, `supplierCode`, `supplierName`, `laborLines`, `materialLines`. Em brinde, só `supplierCost`.
+custos informados direto, sem IA: `supplierCost`, `supplierCode`, `supplierName`, `laborLines`, `materialLines`. Em brinde, só `supplierCost`. Cada linha de `materialLines` tem de ser um material do cadastro do estoque: `description` (nome), `variation` (cor, tamanho ou modelo), `supplierCode`, e `feedstockPublicId`/`optionId` quando já se sabe. O servidor vincula só com casamento certo; recusa o que não é material (referência vai em `observation`) e pede para perguntar ao usuário quando é ambíguo (`semCadastro:true` só com a confirmação dele).
+
+`observation`opcional
+
+observação do item (referências, número de pedido, "custo a confirmar"): vai para a aba "Observações de produção" do item e sai na ficha técnica do job.
 
 `quantity?, measures?, aiPrompt`opcional
 
 quantidade, medidas e descrição para produto IA.
+
+### `holdprint_win_budget`escrita
+
+Ganha o orçamento e cria o job. Se algum material dos itens não está vinculado ao cadastro do estoque, a chamada é **recusada com a lista** (`key`, item, descrição, quantidade e parecidos): pergunte ao usuário, material por material, se cria no cadastro, vincula a um existente ou segue sem vínculo, e chame de novo com `materialChoices`.
+
+`budgetId`
+
+orçamento.
+
+`proposalId`opcional
+
+só quando há mais de uma proposta ativa.
+
+`title`opcional
+
+título do orçamento e do job.
+
+`materialChoices`opcional
+
+`[{key, action: "create" | "link" | "keep", description, feedstockPublicId?, optionId?, comercialId?, name?}]`, uma por `key`. O retorno traz `materiais: {criados, vinculados, semVinculo}`.
+
+### `holdprint_stock_movement`escrita
+
+Cria uma movimentação de estoque de um insumo pelo caminho auditado. Move saldo real. O tipo vai por nome, igual aos menus Entrada e Saída da tela: entrada (`pedido_compra`, `reposicao_produto_acabado`, `retorno_beneficiamento`, `devolucao`, `emprestimo`, `ajuste`, `diversos`) e saída (`beneficiamento`, `devolucao`, `emprestimo`, `uso_interno`, `venda`, `job`, `extra_job`, `ajuste`, `diversos`). `holdprint_import_stock` aceita os mesmos tipos, o cliente/fornecedor e a data por linha.
+
+`type?, direction`opcional
+
+tipo por nome; `direction` (`in` ou `out`) desambigua os nomes que existem nos dois lados.
+
+`feedstockPublicId?, stockCentralId?, amount?, optionId`opcional
+
+insumo, depósito, quantidade e variação (cor, tamanho, modelo).
+
+`countedBalance`opcional
+
+ajusta o saldo do depósito para o contado: lança só a diferença como Ajuste de Estoque e devolve saldo antes e depois.
+
+`entityName? / entityId`opcional
+
+cliente ou fornecedor; vira a descrição "<Tipo> · Fornecedor|Cliente: <nome>" na lista de Movimentações.
+
+`date`opcional
+
+`YYYY-MM-DD` ou ISO; padrão hoje; no máximo 1 dia no futuro.
+
+`jobId? / jobCode`opcional
+
+saída por job: conta como material usado e libera o empenho.
+
+`purchaseOrderId? / purchaseOrderCode`opcional
+
+entrada de pedido de compra: dá entrada no pedido e devolve o novo status.
 
 ### `holdprint_gift_search`leitura
 

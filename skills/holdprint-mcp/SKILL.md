@@ -59,10 +59,12 @@ Para tarefas comuns, antes de montar do zero: `holdprint_examples` (jornadas pro
 | `holdprint_import_stock` | Importar movimentações de estoque em lote (prévia obrigatória) |
 | `holdprint_import_feedstock` | Importar matérias-primas em lote (prévia obrigatória) |
 | `holdprint_budget_link` | Gerar o link público do orçamento para enviar ao cliente |
-| `holdprint_add_item` | Pôr item no orçamento a partir de um produto (com medidas), inclusive brinde de catálogo (`gift`) e custos informados (`costs`), e calcular |
+| `holdprint_add_item` | Pôr item no orçamento a partir de um produto (com medidas), inclusive brinde de catálogo (`gift`) e custos informados (`costs`, com material do cadastro do estoque), observação do item (`observation`), e calcular |
 | `holdprint_upload_file` | Enviar arquivo (imagem ou PDF, em base64 ou URL https) e anexar a orçamento, imagem de item ou job |
 | `holdprint_create_quote` | Montar a cotação inteira de uma vez (cliente, orçamento, itens, anexos, tarefa). **Prévia por padrão** |
-| `holdprint_stock_movement`, `holdprint_stock_transfer`, `holdprint_set_feedstock_price` | Movimentar, transferir estoque e definir preço de matéria-prima |
+| `holdprint_win_budget` | Ganhar o orçamento e criar o job; com material sem vínculo, recusa com a lista e aceita `materialChoices` |
+| `holdprint_stock_movement` | Movimentar estoque por tipo dos menus Entrada e Saída (com cliente/fornecedor, data, saída por job, entrada de pedido de compra, saldo contado) |
+| `holdprint_stock_transfer`, `holdprint_set_feedstock_price` | Transferir estoque entre depósitos e definir preço de matéria-prima |
 
 Toda tool traz anotações MCP (`readOnlyHint`, `destructiveHint`) no `tools/list`; o cliente
 (Claude, ChatGPT, Cursor) as usa para decidir quando pedir confirmação ao usuário.
@@ -83,6 +85,45 @@ Jornada resumida (detalhes em `journeys.md`):
 Atalho: `holdprint_create_quote` faz tudo isso numa chamada (prévia por padrão; até 12 itens por chamada; repetir a mesma chamada não duplica). Para saber quem aprovou pelo link: `holdprint_budget_approvals` (aprovar pelo link não ganha o orçamento).
 
 **Nome de fornecedor é de uso interno:** o servidor recusa nome de fornecedor em `name`/`description` de item de brinde (`gift`) e em qualquer item do `holdprint_create_quote`. Nos demais itens não há trava, mas também não o escreva em texto que o cliente lê.
+
+## Material do item: tem de ser do cadastro do estoque
+
+Em `holdprint_add_item`, cada linha de `costs.materialLines` tem de ser um material do **cadastro do estoque**: informe o nome, a cor/variação (`variation`: cor, tamanho ou modelo) e o código do fornecedor (`supplierCode`). Se já souber, mande `feedstockPublicId` e `optionId`. O servidor procura no cadastro e **só vincula quando o casamento é certo**; vínculo errado é pior que sem vínculo. Se você não sabe qual é o material, pergunte ao usuário; nunca invente.
+
+O que fazer com a resposta do servidor:
+
+- **"Não é material"** (a linha é referência ou marcador: "pedido 36557", "custo a confirmar", "ver anexo"…): a chamada é recusada. A referência vai no campo `observation` do item (a aba "Observações de produção" do item, que sai na ficha técnica do job), não em `materialLines`. Se a linha é material mas traz uma referência junto ("… pedido 36599"), o servidor aceita e avisa para mover a referência para `observation`.
+- **"Ambíguo"** (bate com mais de um material ou variação do cadastro): a chamada volta com as opções. **Pergunte ao usuário qual é** e reenvie a linha com `feedstockPublicId`, `comercialId` e `optionId` do escolhido. Se nenhum serve, reenvie com `semCadastro: true`, **só depois de o usuário confirmar** que o material não existe no cadastro.
+- **Aviso de material sem vínculo** (não achou no cadastro, ou `semCadastro: true`): o item é gravado, mas aquela linha fica sem vínculo e fora de estoque, empenho e compras. O aviso lista parecidos do cadastro, se houver. O vínculo é resolvido ao ganhar o orçamento (próxima seção).
+
+## Ganhar orçamento com material sem vínculo
+
+`holdprint_win_budget` confere os materiais dos itens. Se algum não está vinculado ao cadastro, a chamada é **recusada com a lista** (`key`, item, descrição, quantidade e parecidos). Nada é ganho ainda. **Pergunte ao usuário, material por material**, o que fazer:
+
+1. **criar** no cadastro do estoque (`action: "create"`; `name` opcional, o padrão é a descrição da linha);
+2. **vincular** a um existente (`action: "link"` com `feedstockPublicId` e, se tiver variações, `optionId`); mostre os parecidos e não crie duplicado;
+3. **seguir sem vínculo** (`action: "keep"`).
+
+Depois chame `holdprint_win_budget` de novo com `materialChoices`: uma escolha por `key`, `[{ key, action, description, feedstockPublicId?, optionId?, comercialId?, name? }]` (`description` é a da linha na recusa: se a linha daquela key mudou, a escolha é recusada; `comercialId` vem do parecido escolhido). O retorno traz `materiais: { criados, vinculados, semVinculo }`. Nunca envie `materialChoices` sem ter perguntado ao usuário.
+
+## Movimentações de estoque
+
+`holdprint_stock_movement` cria **uma** movimentação de um insumo num depósito, pelo caminho auditado (move saldo real). O tipo vai por **nome** em `type`, igual aos menus Entrada e Saída da tela:
+
+- **Entrada:** `pedido_compra`, `reposicao_produto_acabado`, `retorno_beneficiamento`, `devolucao`, `emprestimo`, `ajuste`, `diversos`.
+- **Saída:** `beneficiamento`, `devolucao`, `emprestimo`, `uso_interno`, `venda`, `job`, `extra_job`, `ajuste`, `diversos`.
+- `devolucao`, `emprestimo`, `ajuste` e `diversos` existem nos dois lados: informe `direction` (`in` ou `out`).
+
+Parâmetros por situação:
+
+- **Saldo contado:** `countedBalance: X` ajusta o saldo do depósito para X. O servidor lê o saldo, lança só a diferença como Ajuste de Estoque (entrada se o contado é maior, saída se menor; igual, nada) e devolve o saldo antes e depois. Não precisa de `amount`.
+- **Cliente ou fornecedor:** `entityName` (resolvido por nome; ambíguo ou não achado dá erro com a lista) ou `entityId`. Vira a descrição "`<Tipo> · Fornecedor|Cliente: <nome>`" na lista de Movimentações.
+- **Data:** `date` em `YYYY-MM-DD` ou ISO; padrão hoje; no máximo 1 dia no futuro.
+- **Saída por job:** `jobId` ou `jobCode` (ex.: `12` ou `J0012`), mais `feedstockPublicId` e `amount`. Conta como material usado no painel de Materiais do job e libera o empenho; passando do previsto, vira Extra Job.
+- **Entrada de pedido de compra:** `purchaseOrderId` ou `purchaseOrderCode`, sem outros parâmetros. Dá entrada no pedido e devolve o novo status; `generateExpenses: true` usa a rota que também gera as despesas.
+- Insumo com variações (cor, tamanho, modelo): informe `optionId`; o erro lista as opções.
+
+`holdprint_import_stock` (em lote) aceita os mesmos tipos por nome na coluna `tipo` do mapeamento, o cliente/fornecedor em `entidade` (nome) ou `entidade_id`, e a `data` por linha. Como todo lote, simula primeiro (`dry_run` padrão true) e só grava com o `previewId`.
 
 ## Filtros (`where`) — formato
 

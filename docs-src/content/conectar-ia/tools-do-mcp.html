@@ -153,8 +153,36 @@
             <div class="param"><code>name?, description?</code><span>como o cliente lê (em brinde, sem citar fornecedor).</span></div>
             <div class="param"><code>price?</code><span>preço fechado do item; sem ele, vale o método de preço da conta.</span></div>
             <div class="param"><code>gift?</code><span>brinde: <code class="inline">{supplierSlug, ref, variants, personalizations}</code> (de holdprint_gift_search), junto com o <code class="inline">productPublicId</code> do item.</span></div>
-            <div class="param"><code>costs?</code><span>custos informados direto, sem IA: <code class="inline">supplierCost</code>, <code class="inline">supplierCode</code>, <code class="inline">supplierName</code>, <code class="inline">laborLines</code>, <code class="inline">materialLines</code>. Em brinde, só <code class="inline">supplierCost</code>.</span></div>
+            <div class="param"><code>costs?</code><span>custos informados direto, sem IA: <code class="inline">supplierCost</code>, <code class="inline">supplierCode</code>, <code class="inline">supplierName</code>, <code class="inline">laborLines</code>, <code class="inline">materialLines</code>. Em brinde, só <code class="inline">supplierCost</code>. Cada linha de <code class="inline">materialLines</code> tem de ser um material do cadastro do estoque: <code class="inline">description</code> (nome), <code class="inline">variation</code> (cor, tamanho ou modelo), <code class="inline">supplierCode</code>, e <code class="inline">feedstockPublicId</code>/<code class="inline">optionId</code> quando já se sabe. O servidor vincula só com casamento certo; recusa o que não é material (referência vai em <code class="inline">observation</code>) e pede para perguntar ao usuário quando é ambíguo (<code class="inline">semCadastro:true</code> só com a confirmação dele).</span></div>
+            <div class="param"><code>observation?</code><span>observação do item (referências, número de pedido, "custo a confirmar"): vai para a aba "Observações de produção" do item e sai na ficha técnica do job.</span></div>
             <div class="param"><code>quantity?, measures?, aiPrompt?</code><span>quantidade, medidas e descrição para produto IA.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref">
+        <div class="ref-head"><code>holdprint_win_budget</code><span class="ref-tag">escrita</span></div>
+        <div class="ref-body"><p>Ganha o orçamento e cria o job. Se algum material dos itens não está vinculado ao cadastro do estoque, a chamada é <strong>recusada com a lista</strong> (<code class="inline">key</code>, item, descrição, quantidade e parecidos): pergunte ao usuário, material por material, se cria no cadastro, vincula a um existente ou segue sem vínculo, e chame de novo com <code class="inline">materialChoices</code>.</p>
+          <div class="params">
+            <div class="param"><code>budgetId</code><span>orçamento.</span></div>
+            <div class="param"><code>proposalId?</code><span>só quando há mais de uma proposta ativa.</span></div>
+            <div class="param"><code>title?</code><span>título do orçamento e do job.</span></div>
+            <div class="param"><code>materialChoices?</code><span><code class="inline">[{key, action: "create" | "link" | "keep", description, feedstockPublicId?, optionId?, comercialId?, name?}]</code>, uma por <code class="inline">key</code>. O retorno traz <code class="inline">materiais: {criados, vinculados, semVinculo}</code>.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref">
+        <div class="ref-head"><code>holdprint_stock_movement</code><span class="ref-tag">escrita</span></div>
+        <div class="ref-body"><p>Cria uma movimentação de estoque de um insumo pelo caminho auditado. Move saldo real. O tipo vai por nome, igual aos menus Entrada e Saída da tela: entrada (<code class="inline">pedido_compra</code>, <code class="inline">reposicao_produto_acabado</code>, <code class="inline">retorno_beneficiamento</code>, <code class="inline">devolucao</code>, <code class="inline">emprestimo</code>, <code class="inline">ajuste</code>, <code class="inline">diversos</code>) e saída (<code class="inline">beneficiamento</code>, <code class="inline">devolucao</code>, <code class="inline">emprestimo</code>, <code class="inline">uso_interno</code>, <code class="inline">venda</code>, <code class="inline">job</code>, <code class="inline">extra_job</code>, <code class="inline">ajuste</code>, <code class="inline">diversos</code>). <code class="inline">holdprint_import_stock</code> aceita os mesmos tipos, o cliente/fornecedor e a data por linha.</p>
+          <div class="params">
+            <div class="param"><code>type?, direction?</code><span>tipo por nome; <code class="inline">direction</code> (<code class="inline">in</code> ou <code class="inline">out</code>) desambigua os nomes que existem nos dois lados.</span></div>
+            <div class="param"><code>feedstockPublicId?, stockCentralId?, amount?, optionId?</code><span>insumo, depósito, quantidade e variação (cor, tamanho, modelo).</span></div>
+            <div class="param"><code>countedBalance?</code><span>ajusta o saldo do depósito para o contado: lança só a diferença como Ajuste de Estoque e devolve saldo antes e depois.</span></div>
+            <div class="param"><code>entityName? / entityId?</code><span>cliente ou fornecedor; vira a descrição "&lt;Tipo&gt; · Fornecedor|Cliente: &lt;nome&gt;" na lista de Movimentações.</span></div>
+            <div class="param"><code>date?</code><span><code class="inline">YYYY-MM-DD</code> ou ISO; padrão hoje; no máximo 1 dia no futuro.</span></div>
+            <div class="param"><code>jobId? / jobCode?</code><span>saída por job: conta como material usado e libera o empenho.</span></div>
+            <div class="param"><code>purchaseOrderId? / purchaseOrderCode?</code><span>entrada de pedido de compra: dá entrada no pedido e devolve o novo status.</span></div>
           </div>
         </div>
       </div>
